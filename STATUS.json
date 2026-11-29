@@ -28,7 +28,7 @@
     "gui_screenshot": "reports/gui-wayland.png (environment artifact; launch verified)",
     "docs": ["DECISIONS.md", "EVIDENCE.md", "BENCHMARKS.md"]
   },
-  "deadlion_verify": "NOT VERIFIED: plugin 4.6.8 allowlist excludes omp/19.3.0; runtime enforcement probe passed. See reports/deadlion-blocker.md",
+  "deadlion_verify": "BLOCKED BY STALE TASK STATE: plugin 4.6.9 fixed OMP 19.3.0 lifecycle and plan parsing; current task integration fingerprint is from 4.6.8 and baseline base is null. New task after OMP restart required. See reports/deadlion-refactor.md",
   "hardware": {"alsa_enumeration": "PASS", "vmpk": "NOT_RUN (not installed)", "fp10": "NOT_RUN (not enumerated)"},
   "limitations": [
     "R3 proof is symbolic known-grid single-edit, not human noise",

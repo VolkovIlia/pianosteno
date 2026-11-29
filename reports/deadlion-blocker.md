@@ -40,7 +40,11 @@ The active task's runtime API check itself passed:
 
 So this is **not** a missing `pi.appendEntry`/`ctx.abort`/session lifecycle API in the running OMP 19.3.0. It is a hard-coded version allowlist that does not include 19.3.0. No project check fails: `./scripts/verify.sh` passes oracle, fmt, clippy, 111 tests, exhaustive audits, carriers, harmony and the independent bundle checker.
 
-## Approved resolution paths
+## Status: fixed in plugin 4.6.9 (2026-11-29)
+
+Plugin 4.6.9 replaces the hard allowlist with a lifecycle-enforced compatibility check. See `reports/deadlion-refactor.md`.
+
+## Approved resolution paths (historical)
 
 1. **Run Deadlion verification on an allowlisted OMP version** (`19.2.1` or `19.2.0`). This is the only path approved by the installed plugin without modifying it.
 2. **Upgrade the plugin** when upstream adds `omp/19.3.0` after its lifecycle compatibility test. `omp plugin upgrade --dry-run deadlion@deadlion-studio` reports `4.6.8 -> 4.6.8`; latest upstream `main` and tag `v4.6.8` still allowlist only 19.2.0/19.2.1, so no approved update exists today.

@@ -103,6 +103,8 @@ Independently recomputed checks: 64 cells, 64 unique observable signatures, 320 
 
 ## 6. Deadlion verifier status
 
+Plugin 4.6.9 fixes #5/#6: `compatibility('omp/19.3.0', true).lifecycle == VERIFIED`; `parsePlan` accepts the plan. The project refactor makes `dl-size .` silent, keeps 111 tests + clippy + fmt + oracle passing. The remaining `deadlion_verify` failure is verifier state (`task.tools.integration` from the old plugin; baseline `base: null`), which requires a new task after OMP restart; see `reports/deadlion-refactor.md`. No PASS receipt is claimed for the old task.
+
 `deadlion_verify --action verify` returned `NOT VERIFIED` with the single failure:
 
 ```

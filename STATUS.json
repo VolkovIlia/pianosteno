@@ -68,7 +68,7 @@
       "EVIDENCE.md",
       "BENCHMARKS.md"
     ],
-    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 5fa120c1477a1a9fcbed6203162a357c6e23eb7bb1f76a14bea338bc33536bc9; reports/release.md",
+    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 1d8d0b592c48f2640303fed30d8c70b389622e474938fd40932d543862015bf7; reports/release.md",
     "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage",
     "deadlion_p45": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage",
     "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md",

@@ -68,10 +68,11 @@
       "EVIDENCE.md",
       "BENCHMARKS.md"
     ],
-    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 b045cdf6...b673e; reports/release.md",
-    "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage"
+    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 67e0b67d668b14156a8c9d63eff25ec3ff0256871f2190e6d377741e3e274021; reports/release.md",
+    "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage",
+    "deadlion_p45": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage"
   },
-  "deadlion_verify": "PASS on new task 719a7f54-db99-4a05-8fcf-b7afb0797625: receipt reports/deadlion-pass.json, 121 paths, 117/117 coverage. Old task 87d5d0d6 remains NOT VERIFIED due stale 4.6.8 integration/input fingerprint.",
+  "deadlion_verify": "PASS on new task 62650e2c-c48d-492e-86fb-55cf08d23923 for P4/P5: reports/deadlion-pass-p45.json, 16 paths, 13/13 coverage. Earlier task 719a7f54 passed the refactor; 87d5d0d6 is stale.",
   "hardware": {
     "alsa_enumeration": "PASS",
     "vmpk": "NOT_RUN (not installed)",

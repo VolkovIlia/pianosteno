@@ -22,7 +22,7 @@
       "BENCHMARKS.md"
     ],
     "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 b045cdf6...b673e; reports/release.md",
-    "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage"
+    "deadlion": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage"
   },
   "product_state": "R0 research prototype; not release-ready; no hardware/human efficacy claims",
   "limitations": [

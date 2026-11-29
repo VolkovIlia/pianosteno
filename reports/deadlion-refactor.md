@@ -84,3 +84,20 @@ Policy used for the new task (saved as `reports/deadlion-policy.json`):
 The full project verification remains `./scripts/verify.sh` (integration, exhaustive Unicode/property, oracle, P2/R3, bundle); the Deadlion functional suite uses the unit-test scope above because the exhaustive integration target intentionally contains ignored tests and the verifier marks a run with ignored tests incomplete. No production behavior or oracle was changed for this policy.
 
 Receipt SHA-256: `2588bfd7997567be700c8e081393393707d857a03598458988c1a72a6a5770ed`.
+
+
+## P4/P5 task PASS (23:57)
+
+New task `62650e2c-c48d-492e-86fb-55cf08d23923` started at `43a8d46`, then received the P4/P5 tree (`9342f7a`):
+
+```text
+receipt     reports/deadlion-pass-p45.json
+status      PASS
+paths       16
+coverage    13 VERIFIED, 0 missing
+checks      dl-size PASS; functional tests PASS; approved contracts N/A
+warning     dl-analyze heuristic only
+policy      reports/deadlion-policy-p45.json (cargo test --workspace --lib)
+```
+
+This covers practice scheduler UI, SQLite recovery, exact/format/literal controls, text/replay export, release packaging and the P4/P5 report changes. The older refactor PASS remains in `reports/deadlion-pass.json`.

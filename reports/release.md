@@ -1,10 +1,10 @@
 # Local Linux release package
 
-Built 2026-11-29 from `43a8d46` + P4/P5 working tree.
+Built 2026-11-29 from code commit `9342f7a`; final docs/receipts included after that commit.
 
 ```text
 dist/pianosteno-0.1.0-linux-x86_64.tar.gz
-sha256 b045cdf6629691279c93dfd6dc00f32df9e92393bf541abb0b1e26966ebb673e
+sha256 67e0b67d668b14156a8c9d63eff25ec3ff0256871f2190e6d377741e3e274021
 size   7.3 MB
 ```
 

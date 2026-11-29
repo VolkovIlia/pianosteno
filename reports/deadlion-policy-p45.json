@@ -1,0 +1,11 @@
+{
+  "tests": ["cargo", "test", "--workspace", "--lib"],
+  "testsScope": [
+    "crates",
+    "STATUS.json",
+    ".gitignore",
+    "reports/P4/acceptance.json",
+    "reports/P5/acceptance.json",
+    "scripts/package.sh"
+  ]
+}

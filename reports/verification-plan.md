@@ -1,4 +1,5 @@
 # PianoSteno R0 verification plan
+Status: active
 
 ## Objective
 Verify the implemented Rust workspace against the reference oracle, the exact-text invariants, the finite carrier graph, the engine vertical slice, and the compiled dictionary. Hardware and human gates are checked and reported separately; they are never inferred from symbolic tests.

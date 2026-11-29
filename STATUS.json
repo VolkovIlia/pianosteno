@@ -28,6 +28,7 @@
     "gui_screenshot": "reports/gui-wayland.png (environment artifact; launch verified)",
     "docs": ["DECISIONS.md", "EVIDENCE.md", "BENCHMARKS.md"]
   },
+  "deadlion_verify": "NOT VERIFIED: harness lifecycle enforcement for omp/19.3.0; repository scripts/verify.sh passed",
   "hardware": {"alsa_enumeration": "PASS", "vmpk": "NOT_RUN (not installed)", "fp10": "NOT_RUN (not enumerated)"},
   "limitations": [
     "R3 proof is symbolic known-grid single-edit, not human noise",

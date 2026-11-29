@@ -101,4 +101,14 @@ Independently recomputed checks: 64 cells, 64 unique observable signatures, 320 
 | Human pre/post learning transfer | NOT_RUN | No participants/consent protocol executed |
 | All Russian genres / all harmonics | NOT_RUN | Held-out is one PD author, five chapters; rules are a conservative subset |
 
+## 6. Deadlion verifier status
+
+`deadlion_verify --action verify` returned `NOT VERIFIED` with the single failure:
+
+```
+Mandatory OMP lifecycle enforcement is NOT VERIFIED for omp/19.3.0
+```
+
+The repository's own `./scripts/verify.sh` passed end to end: oracle artifacts, `cargo fmt --check`, clippy with `-D warnings`, 111 workspace tests, exhaustive Unicode/property audits, P2/R3 profile counts, harmony, and independent bundle validation. The deadlion failure is a harness/version lifecycle gate, not a failing project check; it remains reported as NOT VERIFIED rather than being waived. `campaign --plan`/`--path` also rejected the plan format in this OMP build, so no campaign baseline was manufactured.
+
 These are open defects/evidence gaps, not hidden successes.

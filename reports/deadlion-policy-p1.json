@@ -4,6 +4,9 @@
     "crates",
     "STATUS.json",
     "reports/P1/acceptance.json",
-    "reports/vmpk-events.log"
+    "reports/vmpk-events.log",
+    "reports/deadlion-pass-p1.json",
+    "reports/deadlion-policy-p1.json",
+    "scripts/package.sh"
   ]
 }

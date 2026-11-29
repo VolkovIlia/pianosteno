@@ -131,3 +131,17 @@ coverage 4/4
 ```
 
 The event path VMPK→ALSA→Rust is real; the full VMPK-driven cell transcript and FP-10 remain outside this receipt.
+
+
+## VMPK listener task PASS (00:33)
+
+New task `58c924f7-b18a-449b-a537-2991f3d67c1e` at `7c8720a` received the live `listen` command (`3a04582c`):
+
+```text
+receipt  reports/deadlion-pass-p1.json
+status   PASS
+paths    11
+coverage 9/9
+```
+
+This covers the virtual-ALSA live listener, VMPK evidence and P1 status changes. A full VMPK-driven cell transcript and FP-10 remain NOT_RUN.

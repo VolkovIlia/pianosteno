@@ -24,7 +24,7 @@
       "BENCHMARKS.md"
     ],
     "vmpk": "reports/vmpk-test.md; VMPK 0.9.1 \u2192 ALSA PianoSteno input \u2192 Rust monitor, 4 real note events; full VMPK cell transcript/FP-10 NOT_RUN",
-    "deadlion": "reports/deadlion-pass-p1.json; task bf6d3394, 7 paths, 4/4 coverage"
+    "deadlion": "reports/deadlion-pass-p1.json; task 58c924f7, 11 paths, 7/7 coverage"
   },
   "product_state": "R0 research prototype; not release-ready; no hardware/human efficacy claims",
   "limitations": [

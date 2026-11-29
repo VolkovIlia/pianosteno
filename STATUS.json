@@ -68,15 +68,15 @@
       "EVIDENCE.md",
       "BENCHMARKS.md"
     ],
-    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 f5879625dbe8e9ec6031112337ec4d2aafcfe2a9a923c2c735f52000756982a5; reports/release.md",
+    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 5fa120c1477a1a9fcbed6203162a357c6e23eb7bb1f76a14bea338bc33536bc9; reports/release.md",
     "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage",
     "deadlion_p45": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage",
     "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md",
     "deadlion_music": "reports/deadlion-pass-music.json; task 668f2aa9, 72 paths, 66/66 coverage",
     "vmpk": "reports/vmpk-test.md; VMPK 0.9.1 \u2192 ALSA PianoSteno input \u2192 Rust monitor, 4 real note events; full VMPK cell transcript/FP-10 NOT_RUN",
-    "deadlion_p1": "reports/deadlion-pass-p1.json; task bf6d3394, 7 paths, 4/4 coverage"
+    "deadlion_p1": "reports/deadlion-pass-p1.json; task 58c924f7, 11 paths, 7/7 coverage"
   },
-  "deadlion_verify": "PASS on new tasks 719a7f54 (refactor), 62650e2c (P4/P5), 668f2aa9 (music), bf6d3394 (VMPK). Latest receipt reports/deadlion-pass-p1.json: 7 paths, 4/4 coverage.",
+  "deadlion_verify": "PASS on new tasks 719a7f54 (refactor), 62650e2c (P4/P5), 668f2aa9 (music), 58c924f7 (VMPK listener). Latest receipt reports/deadlion-pass-p1.json: 11 paths, 9/9 coverage.",
   "hardware": {
     "alsa_enumeration": "PASS",
     "vmpk": "NOT_RUN (not installed)",

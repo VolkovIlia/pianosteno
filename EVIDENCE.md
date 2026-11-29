@@ -109,7 +109,7 @@ Independently recomputed checks: 64 cells, 64 unique observable signatures, 320 
 Mandatory OMP lifecycle enforcement is NOT VERIFIED for omp/19.3.0
 ```
 
-Root cause: deadlion plugin 4.6.8 hard-codes an OMP compatibility allowlist containing only `omp/19.2.0` and `omp/19.2.1`; the runtime API probe in the task passed (`"enforcement": true`). The exact trace and approved paths (use 19.2.1, or wait for an upstream plugin release) are in `reports/deadlion-blocker.md`. Editing the allowlist or task identity to force PASS was rejected.
+Root cause: deadlion plugin 4.6.8 hard-codes an OMP compatibility allowlist containing only `omp/19.2.0` and `omp/19.2.1`; the runtime API probe in the task passed (`"enforcement": true`). The exact trace and approved paths (use 19.2.1, or wait for an upstream plugin release) are in `reports/deadlion-blocker.md` and upstream issues #5/#6. Editing the allowlist or task identity to force PASS was rejected.
 
 The repository's own `./scripts/verify.sh` passed end to end: oracle artifacts, `cargo fmt --check`, clippy with `-D warnings`, 111 workspace tests, exhaustive Unicode/property audits, P2/R3 profile counts, harmony, and independent bundle validation. The deadlion failure is a harness/version lifecycle gate, not a failing project check; it remains reported as NOT VERIFIED rather than being waived. `campaign --plan`/`--path` also rejected the plan format in this OMP build, so no campaign baseline was manufactured.
 

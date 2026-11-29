@@ -11,6 +11,8 @@
 
 Receipt: `gate-c1578fa5-753e-48cf-86a0-1278792aa228.json`.
 
+Upstream issue: https://github.com/VolkovIlia/deadlion-studio/issues/5 (lifecycle allowlist). Related campaign CLI contract issue: https://github.com/VolkovIlia/deadlion-studio/issues/6.
+
 ## Root cause
 
 Installed plugin: `deadlion@deadlion-studio` **4.6.8**.

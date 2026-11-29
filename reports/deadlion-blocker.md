@@ -40,7 +40,9 @@ The active task's runtime API check itself passed:
 
 So this is **not** a missing `pi.appendEntry`/`ctx.abort`/session lifecycle API in the running OMP 19.3.0. It is a hard-coded version allowlist that does not include 19.3.0. No project check fails: `./scripts/verify.sh` passes oracle, fmt, clippy, 111 tests, exhaustive audits, carriers, harmony and the independent bundle checker.
 
-## Status: fixed in plugin 4.6.9 (2026-11-29)
+## Status: fixed in plugin 4.6.9 (2026-11-29); new task PASS
+
+A new task (`719a7f54…`) at baseline `c975bb5` with the master tree produced `reports/deadlion-pass.json`, status PASS, 121 paths, 117/117 coverage. The old task remains NOT VERIFIED only because its integration/input fingerprint predates 4.6.9.
 
 Plugin 4.6.9 replaces the hard allowlist with a lifecycle-enforced compatibility check. See `reports/deadlion-refactor.md`.
 

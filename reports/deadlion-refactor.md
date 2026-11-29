@@ -39,7 +39,21 @@ task.tools.integration = bcb4c3a4d9dfdae652d0ca014ed3bfaa06b9e4a106e2e77ecb37b30
 current integration    = e3b9c56999822c6a9262f3291c799f77558032379e087086f9434e08e1ceacdd
 ```
 
-`verifyToolInputs` therefore reports `verification inputs, analyzer installation or Core changed`. Deadlion 4.6.9 explicitly requires a restart/new task after a verifier change; a `campaign` cannot rebase this task because its baseline has `base: null` (the repo had no git baseline when the task was created). The approved resolution is a **new Deadlion task after OMP restart**, with the current 4.6.9 integration and the refactored commit.
+Receipt `gate-d01d7845-c601-4a77-a57f-25ba19d05377.json` reports only:
+
+```json
+{"name":"verification","status":"NOT VERIFIED",
+ "reason":"verification inputs, analyzer installation or Core changed"}
+```
+
+The second mismatch is the analyzer input hash:
+
+```text
+task.tools.inputs["/home/volk/.omp/agent/lsp.json"] = 319636f8…a567d (original)
+current input                                       = 4899130c…ffaa  (rust-src sysroot fix)
+```
+
+`verifyToolInputs` therefore reports `verification inputs, analyzer installation or Core changed`. Deadlion 4.6.9 explicitly requires a restart/new task after a verifier change; a `campaign` cannot rebase this task because its baseline has `base: null` (the repo had no git baseline when the task was created). The approved resolution is a **new Deadlion task**, not editing `task.json` or the allowlist. The plugin exposes `/deadlion new` (next prompt starts a new task) and also accepts a fresh task after OMP restart. To verify the already-committed refactor against its real parent, start the new task while the worktree is at `c975bb5`, then restore `master` before `deadlion_verify`; otherwise the new baseline already includes the refactor and the diff is empty. A `campaign` cannot do this here because the current task's baseline has `base: null`.
 
 Analyzer installation note: Fedora rustc ships without `rust-src`, which made rust-analyzer produce false `!bool`/slice-index errors. A user-local `rust-src` extraction was installed and the user LSP config points rust-analyzer at that sysroot; per-file diagnostics now return `no issues from rust-analyzer` (the plugin still labels Rust diagnostics INCONCLUSIVE/WARNING by design, not FAIL).
 

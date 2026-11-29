@@ -68,12 +68,13 @@
       "EVIDENCE.md",
       "BENCHMARKS.md"
     ],
-    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 67e0b67d668b14156a8c9d63eff25ec3ff0256871f2190e6d377741e3e274021; reports/release.md",
+    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 643a1fa75245c6f732a5df6e40df398e9a815aebb281406b3c278a23eb924f6c; reports/release.md",
     "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage",
     "deadlion_p45": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage",
-    "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md"
+    "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md",
+    "deadlion_music": "reports/deadlion-pass-music.json; task 668f2aa9, 72 paths, 66/66 coverage"
   },
-  "deadlion_verify": "PASS on new task 62650e2c-c48d-492e-86fb-55cf08d23923 for P4/P5: reports/deadlion-pass-p45.json, 16 paths, 13/13 coverage. Earlier task 719a7f54 passed the refactor; 87d5d0d6 is stale.",
+  "deadlion_verify": "PASS on new task 668f2aa9-a8af-44c0-83ba-25975988b02b for the CC0 music corpus: reports/deadlion-pass-music.json, 72 paths, 66/66 coverage. Earlier tasks 719a7f54 (refactor) and 62650e2c (P4/P5) also PASS.",
   "hardware": {
     "alsa_enumeration": "PASS",
     "vmpk": "NOT_RUN (not installed)",

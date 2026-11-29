@@ -101,3 +101,19 @@ policy      reports/deadlion-policy-p45.json (cargo test --workspace --lib)
 ```
 
 This covers practice scheduler UI, SQLite recovery, exact/format/literal controls, text/replay export, release packaging and the P4/P5 report changes. The older refactor PASS remains in `reports/deadlion-pass.json`.
+
+
+## Music corpus task PASS (00:14)
+
+New task `668f2aa9-a8af-44c0-83ba-25975988b02b` at `4cd3a88`, receiving the CC0 corpus tree (`f560b8f`):
+
+```text
+receipt     reports/deadlion-pass-music.json
+status      PASS
+paths       72
+coverage    66 VERIFIED, 0 missing
+checks      dl-size PASS; functional tests PASS; approved contracts N/A
+warning     dl-analyze heuristic only
+```
+
+This covers the MusicXML ETL, 50 checksummed JSONL pieces, Rust loader, `music-scan` CLI, P3 evidence and license manifest.

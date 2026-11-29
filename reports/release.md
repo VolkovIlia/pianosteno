@@ -1,11 +1,11 @@
 # Local Linux release package
 
-Built 2026-11-29 from code commit `9342f7a`; final docs/receipts included after that commit.
+Built 2026-11-29 from code commit `f560b8f`; final docs/receipts included after that commit.
 
 ```text
 dist/pianosteno-0.1.0-linux-x86_64.tar.gz
-sha256 67e0b67d668b14156a8c9d63eff25ec3ff0256871f2190e6d377741e3e274021
-size   7.3 MB
+sha256 643a1fa75245c6f732a5df6e40df398e9a815aebb281406b3c278a23eb924f6c
+size   7.6 MB
 ```
 
 Contents: `bin/pianosteno-cli`, `bin/pianosteno-desktop`, compiled R3 profiles (3 policies + manifest), corpus/license manifests, docs, reports (including Deadlion PASS), `LICENSE`, `STATUS.json`, `scripts/verify.sh`, `SHA256SUMS`.

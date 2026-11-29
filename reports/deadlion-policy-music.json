@@ -1,0 +1,18 @@
+{
+  "tests": ["cargo", "test", "--workspace", "--lib"],
+  "testsScope": [
+    "crates",
+    "STATUS.json",
+    "data/music",
+    "data/manifest.json",
+    "data/LICENSE.md",
+    "tools/corpus/fetch_music.py",
+    "reports/P0/acceptance.json",
+    "reports/P1/acceptance.json",
+    "reports/P2/acceptance.json",
+    "reports/P3/acceptance.json",
+    "reports/P4/acceptance.json",
+    "reports/P5/acceptance.json",
+    "scripts/package.sh"
+  ]
+}

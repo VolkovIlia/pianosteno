@@ -16,7 +16,8 @@
       "EVIDENCE.md",
       "BENCHMARKS.md"
     ],
-    "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md"
+    "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md",
+    "deadlion": "reports/deadlion-pass-music.json; task 668f2aa9, 72 paths, 66/66 coverage"
   },
   "product_state": "R0 research prototype; not release-ready; no hardware/human efficacy claims",
   "limitations": [

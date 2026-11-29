@@ -30,14 +30,20 @@ pub fn ports() -> Result<(), String> {
 pub fn monitor(port: &str, seconds: u64, json_out: bool) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
-        let (client, p) = port
-            .split_once(':')
-            .ok_or_else(|| "port must be client:port".to_string())?;
-        let client: u8 = client.parse().map_err(|_| "bad client id")?;
-        let p: u8 = p.parse().map_err(|_| "bad port id")?;
+        let target = if port == "virtual" {
+            None
+        } else {
+            let (client, p) = port
+                .split_once(':')
+                .ok_or_else(|| "port must be client:port or virtual".to_string())?;
+            Some((
+                client.parse::<u8>().map_err(|_| "bad client id")?,
+                p.parse::<u8>().map_err(|_| "bad port id")?,
+            ))
+        };
         let (tx, mut rx) = pianosteno_midi_io::bounded_queue(4096);
-        let mut session = pianosteno_midi_io::alsa::open_input(Some((client, p)), tx, 0)
-            .map_err(|e| e.to_string())?;
+        let mut session =
+            pianosteno_midi_io::alsa::open_input(target, tx, 0).map_err(|e| e.to_string())?;
         let start = std::time::Instant::now();
         let mut seen = 0usize;
         while start.elapsed().as_secs() < seconds {

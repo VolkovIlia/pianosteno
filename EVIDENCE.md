@@ -94,6 +94,10 @@ Independently recomputed checks: 64 cells, 64 unique observable signatures, 320 
 
 `pianosteno-cli music-scan --root .` loaded 50 OpenScore Lieder pieces (CC0-1.0, pinned `38c5db51…`): 45,313 notes, 38 composers, 108 parts, pitch range 21–100, 14,660 chord notes, content hash `ecdfdc3c…c48cca`. Every JSONL checksum and schema was verified; `reports/music-corpus.md` records the statistics and the non-pedagogical limitation.
 
+## 4c. VMPK ALSA event path
+
+`pianosteno-cli monitor virtual` opened a real ALSA input; VMPK 0.9.1 auto-connected `129:0 → 128:0`. `ydotool` key presses produced captured `NoteOn/NoteOff` events for MIDI 24 and 26. Evidence: `reports/vmpk-test.md`, `reports/vmpk-events.log`, `reports/vmpk-wayland.png`. Full VMPK-driven cell transcript and FP-10 remain NOT_RUN.
+
 ## 5. Not run
 
 | Claim | Status | Reason |

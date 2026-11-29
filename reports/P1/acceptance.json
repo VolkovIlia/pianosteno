@@ -2,7 +2,7 @@
   "milestone": "P1",
   "date": "2026-11-29",
   "gates": {
-    "B01": "NOT_RUN",
+    "B01": "PARTIAL",
     "B02": "PASS",
     "B03": "PASS",
     "B04": "PASS",
@@ -22,7 +22,8 @@
       "DECISIONS.md",
       "EVIDENCE.md",
       "BENCHMARKS.md"
-    ]
+    ],
+    "vmpk": "reports/vmpk-test.md; VMPK 0.9.1 \u2192 ALSA PianoSteno input \u2192 Rust monitor, 4 real note events; full VMPK cell transcript/FP-10 NOT_RUN"
   },
   "product_state": "R0 research prototype; not release-ready; no hardware/human efficacy claims",
   "limitations": [
@@ -30,6 +31,8 @@
     "fingering is a proposed witness, not observed fingers",
     "held-out corpus is one PD author; not all Russian",
     "no human WPM/learning evidence",
-    "no system-wide IME; local editor/copy/export only"
+    "no system-wide IME; local editor/copy/export only",
+    "OpenScore corpus is Lieder for statistics, not a graded piano method or human performance",
+    "P1 hardware gate: VMPK event stream verified, but a full VMPK-driven cell transcript and FP-10 are not"
   ]
 }

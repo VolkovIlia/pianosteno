@@ -1,0 +1,4 @@
+  15829487 NoteOn { channel: Channel(0), key: Pitch(24), velocity: Velocity(100) }
+  15841633 NoteOff { channel: Channel(0), key: Pitch(24), velocity: Velocity(0) }
+  16857460 NoteOn { channel: Channel(0), key: Pitch(26), velocity: Velocity(100) }
+  16869468 NoteOff { channel: Channel(0), key: Pitch(26), velocity: Velocity(0) }

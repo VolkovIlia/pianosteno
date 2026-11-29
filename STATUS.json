@@ -10,7 +10,7 @@
     },
     "P1": {
       "status": "PARTIAL",
-      "scope": "replay/QWERTY/engine/desktop/ALSA enumeration; VMPK and FP-10 NOT_RUN"
+      "scope": "VMPK\u2192ALSA\u2192Rust event stream PASS, replay/QWERTY/engine/desktop PASS; full VMPK cell transcript, callback p99 and FP-10 NOT_RUN"
     },
     "P2": {
       "status": "PASS",
@@ -42,7 +42,7 @@
     "A10": "PASS",
     "A11": "PASS",
     "A12": "PASS",
-    "B01": "NOT_RUN",
+    "B01": "PARTIAL",
     "B02": "PASS",
     "B03": "PASS",
     "B04": "PASS",
@@ -72,7 +72,8 @@
     "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage",
     "deadlion_p45": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage",
     "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md",
-    "deadlion_music": "reports/deadlion-pass-music.json; task 668f2aa9, 72 paths, 66/66 coverage"
+    "deadlion_music": "reports/deadlion-pass-music.json; task 668f2aa9, 72 paths, 66/66 coverage",
+    "vmpk": "reports/vmpk-test.md; VMPK 0.9.1 \u2192 ALSA PianoSteno input \u2192 Rust monitor, 4 real note events; full VMPK cell transcript/FP-10 NOT_RUN"
   },
   "deadlion_verify": "PASS on new task 668f2aa9-a8af-44c0-83ba-25975988b02b for the CC0 music corpus: reports/deadlion-pass-music.json, 72 paths, 66/66 coverage. Earlier tasks 719a7f54 (refactor) and 62650e2c (P4/P5) also PASS.",
   "hardware": {
@@ -86,6 +87,7 @@
     "held-out corpus is one PD author; not all Russian",
     "no human WPM/learning evidence",
     "no system-wide IME; local editor/copy/export only",
-    "OpenScore corpus is Lieder for statistics, not a graded piano method or human performance"
+    "OpenScore corpus is Lieder for statistics, not a graded piano method or human performance",
+    "P1 hardware gate: VMPK event stream verified, but a full VMPK-driven cell transcript and FP-10 are not"
   ]
 }

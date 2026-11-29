@@ -5,3 +5,4 @@
 *.sqlite-shm
 reports/local/
 .data/
+/dist

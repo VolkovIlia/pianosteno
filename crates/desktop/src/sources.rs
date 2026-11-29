@@ -10,6 +10,7 @@ impl PianoStenoApp {
             None => return,
         };
         for ev in evs {
+            self.replay_log.push(ev);
             let fx = self.engine.step(ev);
             self.apply(fx);
         }

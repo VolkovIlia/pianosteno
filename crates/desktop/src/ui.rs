@@ -90,6 +90,27 @@ impl PianoStenoApp {
                 self.apply(fx);
             }
         });
+        ui.horizontal(|ui| {
+            if ui.button("Save text").clicked() {
+                self.save_text();
+            }
+            if ui.button("Export replay").clicked() {
+                self.export_replay();
+            }
+            if ui.button("Exact").clicked() {
+                self.apply_action(pianosteno_model::Action::SetMode {
+                    mode: pianosteno_model::EntryMode::Exact,
+                });
+            }
+            if ui.button("Formatted").clicked() {
+                self.apply_action(pianosteno_model::Action::SetMode {
+                    mode: pianosteno_model::EntryMode::Formatted,
+                });
+            }
+            if ui.button("Literal").clicked() {
+                self.apply_action(pianosteno_model::Action::ToggleLiteralMode);
+            }
+        });
     }
 
     fn hint_panel(&self, ui: &mut egui::Ui) {
@@ -137,6 +158,8 @@ impl PianoStenoApp {
                     });
                 ui.separator();
                 self.recovery_status(ui);
+                ui.separator();
+                self.practice_panel(ui);
             });
     }
 

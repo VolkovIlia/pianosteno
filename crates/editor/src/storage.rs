@@ -7,7 +7,7 @@ use pianosteno_model::{Error, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 const SCHEMA_SQL: &str = r#"
             CREATE TABLE IF NOT EXISTS documents (
@@ -47,6 +47,11 @@ const SCHEMA_SQL: &str = r#"
                 samples INTEGER NOT NULL,
                 last_at TEXT,
                 PRIMARY KEY(skill, profile)
+            );
+            CREATE TABLE IF NOT EXISTS learning_state (
+                profile TEXT PRIMARY KEY,
+                json TEXT NOT NULL,
+                updated_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS profiles (
                 id TEXT PRIMARY KEY,
@@ -245,6 +250,28 @@ impl Storage {
             )
             .map_err(map_err)?;
         Ok(())
+    }
+
+    pub fn save_learning_json(&self, profile: &str, json: &str, now: &str) -> Result<()> {
+        self.conn
+            .execute(
+                "INSERT INTO learning_state(profile,json,updated_at) VALUES(?1,?2,?3)
+                 ON CONFLICT(profile) DO UPDATE SET json=excluded.json,updated_at=excluded.updated_at",
+                params![profile, json, now],
+            )
+            .map_err(map_err)?;
+        Ok(())
+    }
+
+    pub fn load_learning_json(&self, profile: &str) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT json FROM learning_state WHERE profile=?1",
+                params![profile],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(map_err)
     }
 
     /// Export exact text and revision without normalization.

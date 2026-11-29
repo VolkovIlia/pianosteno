@@ -1,9 +1,9 @@
 //! Application state: construction and effect application.
 
 use crate::load::{build_engine, load_lexicon, reference_lexicon};
+use crate::persist::init_storage;
 use crate::PianoStenoApp;
 use pianosteno_carrier::CarrierKind;
-use pianosteno_editor::Document;
 use pianosteno_engine::{EngineEffect, EngineState};
 use pianosteno_midi_io::{QwertySource, TransportEvent};
 use pianosteno_model::{Micros, MidiMessage, Sequence, SourceCaps, SourceIdRef};
@@ -15,11 +15,17 @@ impl PianoStenoApp {
         let profile = CarrierKind::R3;
         let bpm = 72;
         let engine = build_engine(profile, bpm, &lexicon).expect("reference lexicon is valid");
+        let (storage, doc, learning) = init_storage();
         let mut app = PianoStenoApp {
             profile,
             bpm,
             engine,
-            doc: Document::new(),
+            doc,
+            storage,
+            learning,
+            session_accepted: 0,
+            session_rejected: 0,
+            replay_log: Vec::new(),
             qwerty: QwertySource::new(),
             start: Instant::now(),
             lexicon,
@@ -47,6 +53,16 @@ impl PianoStenoApp {
         Micros(self.start.elapsed().as_micros() as u64)
     }
 
+    pub(crate) fn apply_action(&mut self, action: pianosteno_model::Action) {
+        match self.doc.apply(action) {
+            Ok(()) => {
+                self.persist_last_action();
+                self.status = format!("mode {:?}", self.doc.mode());
+            }
+            Err(e) => self.status = format!("action: {e}"),
+        }
+    }
+
     pub(crate) fn feed_message(&mut self, now: Micros, msg: MidiMessage) {
         let ev = TransportEvent {
             t_us: now,
@@ -54,6 +70,7 @@ impl PianoStenoApp {
             source: SourceIdRef(0),
             message: msg,
         };
+        self.replay_log.push(ev);
         let fx = self.engine.step(ev);
         self.apply(fx);
     }
@@ -66,6 +83,8 @@ impl PianoStenoApp {
                 } => {
                     if let Err(err) = self.doc.apply(action) {
                         self.status = format!("editor rejected {outline}: {err}");
+                    } else {
+                        self.persist_last_action();
                     }
                 }
                 EngineEffect::CellAccepted {
@@ -77,10 +96,12 @@ impl PianoStenoApp {
                             .to_ascii_uppercase(),
                     );
                     self.last_cell = Some(cell);
+                    self.session_accepted += 1;
                     self.status = format!("accepted cell {cell} phase {phase} digit {digit:X}");
                     self.recompute_score();
                 }
                 EngineEffect::CellRejected { reason, .. } => {
+                    self.session_rejected += 1;
                     self.status = format!("rejected: {reason}");
                 }
                 EngineEffect::RecoveryRequired { reason } => {

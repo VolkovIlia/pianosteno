@@ -25,3 +25,6 @@ Date: 2026-11-29. This file records decisions actually implemented in this works
 2. Fingering reach defaults are model parameters, not measurements of the user's hand. The certificate is a proposal.
 3. Dictionary assignment optimizes measured cells/word, not human recall or motor learning. The pedagogical policy uses separate evidence and refuses simulator/technique overclaims.
 4. The production dictionary has 25,141 word entries; 19.0% of held-out word tokens are OOV in this test and use the universal literal path. This is honest coverage for one fiction source, not all Russian.
+
+| D-015 | Practice evidence is recorded only from observed cell acceptance (PitchAccuracy/Rhythm); technique skills require teacher/camera evidence. | Avoids claiming finger/posture learning from MIDI. | Validated external evidence is available. |
+| D-016 | Desktop autosaves exact document revisions to local SQLite (`target/pianosteno.sqlite`), exports text and replay JSONL; release bundle is built by `scripts/package.sh`. | Crash recovery and reproducible handoff without telemetry. | A packaged installer or synced storage is approved. |

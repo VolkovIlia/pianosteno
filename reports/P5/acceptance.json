@@ -11,7 +11,7 @@
   },
   "evidence": {
     "reference": "python3 reference.py; artifacts/verification.json",
-    "workspace_tests": "cargo test --workspace: 110 passed, 2 ignored; ignored audits run separately",
+    "workspace_tests": "cargo test --workspace: 111 passed, 2 ignored; ignored audits run separately",
     "bundle": "profiles/transition_aware_swap-6da30aa94c25.json; validate-bundle valid=true",
     "compile_report": "profiles/compilation.json",
     "profiles_manifest": "profiles/manifest.json",
@@ -20,7 +20,9 @@
       "DECISIONS.md",
       "EVIDENCE.md",
       "BENCHMARKS.md"
-    ]
+    ],
+    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 b045cdf6...b673e; reports/release.md",
+    "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage"
   },
   "product_state": "R0 research prototype; not release-ready; no hardware/human efficacy claims",
   "limitations": [
@@ -28,6 +30,8 @@
     "fingering is a proposed witness, not observed fingers",
     "held-out corpus is one PD author; not all Russian",
     "no human WPM/learning evidence",
-    "no system-wide IME; local editor/copy/export only"
-  ]
+    "no system-wide IME; local editor/copy/export only",
+    "real music corpus not ingested; carriers and templates are symbolic/original"
+  ],
+  "implemented": "local package, extracted-binary smoke test, SHA256SUMS; system IME/hardware/human gates NOT_RUN"
 }

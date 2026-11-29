@@ -6,15 +6,19 @@ mod app;
 mod keyboard;
 mod keys;
 mod load;
+mod persist;
+mod practice;
+mod practice_ui;
 mod sources;
 mod ui;
 mod view;
 
 use eframe::egui;
 use pianosteno_carrier::CarrierKind;
-use pianosteno_editor::Document;
+use pianosteno_editor::{storage::Storage, Document};
 use pianosteno_engine::{Engine, RejectReason};
-use pianosteno_midi_io::{EventReceiver, QwertySource};
+use pianosteno_learning::LearningState;
+use pianosteno_midi_io::{EventReceiver, QwertySource, TransportEvent};
 use pianosteno_model::Score;
 use pianosteno_stenocode::Lexicon;
 use std::time::Instant;
@@ -38,6 +42,11 @@ struct PianoStenoApp {
     bpm: u16,
     engine: Engine,
     doc: Document,
+    storage: Option<Storage>,
+    learning: LearningState,
+    session_accepted: u64,
+    session_rejected: u64,
+    replay_log: Vec<TransportEvent>,
     qwerty: QwertySource,
     start: Instant,
     lexicon: Lexicon,

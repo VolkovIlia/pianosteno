@@ -4,37 +4,85 @@
   "product_state": "R0 research prototype; not release-ready; no hardware/human efficacy claims",
   "workspace": "Rust stable workspace, 12 crates, AGPL-3.0-or-later",
   "stages": {
-    "P0": {"status": "PASS", "scope": "oracle parity, exact Unicode, prefix codec, carriers, graph/mutation certificates"},
-    "P1": {"status": "PARTIAL", "scope": "replay/QWERTY/engine/desktop/ALSA enumeration; VMPK and FP-10 NOT_RUN"},
-    "P2": {"status": "PASS", "scope": "symbolic harmony and fingering validators + certificates; teacher review NOT_RUN"},
-    "P3": {"status": "PASS", "scope": "licensed corpus, 25,141 words, three policies, held-out metrics; one-author fiction only"},
-    "P4": {"status": "PARTIAL", "scope": "pedagogy engine and docs; human pilot NOT_RUN"},
-    "P5": {"status": "NOT_RUN", "scope": "system IME, hardware acceptance, teacher/human validation, release packaging"}
+    "P0": {
+      "status": "PASS",
+      "scope": "oracle parity, exact Unicode, prefix codec, carriers, graph/mutation certificates"
+    },
+    "P1": {
+      "status": "PARTIAL",
+      "scope": "replay/QWERTY/engine/desktop/ALSA enumeration; VMPK and FP-10 NOT_RUN"
+    },
+    "P2": {
+      "status": "PASS",
+      "scope": "symbolic harmony and fingering validators + certificates; teacher review NOT_RUN"
+    },
+    "P3": {
+      "status": "PASS",
+      "scope": "licensed corpus, 25,141 words, three policies, held-out metrics; one-author fiction only"
+    },
+    "P4": {
+      "status": "PARTIAL",
+      "scope": "practice scheduler UI, MIDI-derived pitch/rhythm evidence, SQLite exact-document recovery, text/replay export; human pilot NOT_RUN"
+    },
+    "P5": {
+      "status": "PARTIAL",
+      "scope": "local release package verified; system IME, hardware, teacher and human validation NOT_RUN"
+    }
   },
   "gates": {
-    "A01": "PASS", "A02": "PASS", "A03": "PASS", "A04": "PASS",
-    "A05": "PASS", "A06": "PASS", "A07": "PASS", "A08": "PASS",
-    "A09": "PASS", "A10": "PASS", "A11": "PARTIAL", "A12": "PASS",
-    "B01": "NOT_RUN", "B02": "PASS", "B03": "PASS", "B04": "PASS",
-    "B05": "NOT_RUN", "B06": "NOT_RUN", "B07": "PARTIAL", "B08": "PASS",
-    "C": "PARTIAL", "D01": "NOT_RUN", "D02": "NOT_RUN", "D03": "NOT_RUN", "D04": "NOT_RUN"
+    "A01": "PASS",
+    "A02": "PASS",
+    "A03": "PASS",
+    "A04": "PASS",
+    "A05": "PASS",
+    "A06": "PASS",
+    "A07": "PASS",
+    "A08": "PASS",
+    "A09": "PASS",
+    "A10": "PASS",
+    "A11": "PASS",
+    "A12": "PASS",
+    "B01": "NOT_RUN",
+    "B02": "PASS",
+    "B03": "PASS",
+    "B04": "PASS",
+    "B05": "NOT_RUN",
+    "B06": "NOT_RUN",
+    "B07": "PARTIAL",
+    "B08": "PASS",
+    "C": "PARTIAL",
+    "D01": "NOT_RUN",
+    "D02": "NOT_RUN",
+    "D03": "NOT_RUN",
+    "D04": "NOT_RUN"
   },
   "evidence": {
     "reference": "python3 reference.py; artifacts/verification.json",
-    "workspace_tests": "cargo test --workspace: 110 passed, 2 ignored; ignored audits run separately",
+    "workspace_tests": "cargo test --workspace: 111 passed, 2 ignored; ignored audits run separately",
     "bundle": "profiles/transition_aware_swap-6da30aa94c25.json; validate-bundle valid=true",
     "compile_report": "profiles/compilation.json",
     "profiles_manifest": "profiles/manifest.json",
     "gui_screenshot": "reports/gui-wayland.png (environment artifact; launch verified)",
-    "docs": ["DECISIONS.md", "EVIDENCE.md", "BENCHMARKS.md"]
+    "docs": [
+      "DECISIONS.md",
+      "EVIDENCE.md",
+      "BENCHMARKS.md"
+    ],
+    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 b045cdf6...b673e; reports/release.md",
+    "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage"
   },
   "deadlion_verify": "PASS on new task 719a7f54-db99-4a05-8fcf-b7afb0797625: receipt reports/deadlion-pass.json, 121 paths, 117/117 coverage. Old task 87d5d0d6 remains NOT VERIFIED due stale 4.6.8 integration/input fingerprint.",
-  "hardware": {"alsa_enumeration": "PASS", "vmpk": "NOT_RUN (not installed)", "fp10": "NOT_RUN (not enumerated)"},
+  "hardware": {
+    "alsa_enumeration": "PASS",
+    "vmpk": "NOT_RUN (not installed)",
+    "fp10": "NOT_RUN (not enumerated)"
+  },
   "limitations": [
     "R3 proof is symbolic known-grid single-edit, not human noise",
     "fingering is a proposed witness, not observed fingers",
     "held-out corpus is one PD author; not all Russian",
     "no human WPM/learning evidence",
-    "no system-wide IME; local editor/copy/export only"
+    "no system-wide IME; local editor/copy/export only",
+    "real music corpus not ingested; carriers and templates are symbolic/original"
   ]
 }

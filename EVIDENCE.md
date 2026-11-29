@@ -90,6 +90,10 @@ Independently recomputed checks: 64 cells, 64 unique observable signatures, 320 
 - Train: chapters 1–3. Held-out: chapters 4–5. Split is document-level and fixed before counts.
 - Fetch/ETL: `tools/corpus/fetch_texts.py`; license notes: `data/LICENSE.md`.
 
+## 4b. Real music corpus
+
+`pianosteno-cli music-scan --root .` loaded 50 OpenScore Lieder pieces (CC0-1.0, pinned `38c5db51…`): 45,313 notes, 38 composers, 108 parts, pitch range 21–100, 14,660 chord notes, content hash `ecdfdc3c…c48cca`. Every JSONL checksum and schema was verified; `reports/music-corpus.md` records the statistics and the non-pedagogical limitation.
+
 ## 5. Not run
 
 | Claim | Status | Reason |

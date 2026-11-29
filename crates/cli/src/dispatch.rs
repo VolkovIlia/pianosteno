@@ -6,7 +6,7 @@ use crate::encode::{demo, encode_command, EncodeRequest};
 use crate::monitor::{monitor, ports};
 use crate::verify::{verify_harmony, verify_profile};
 use clap::Parser;
-use pianosteno_compiler::{compile_and_write, verify_bundle, DictionaryBundle};
+use pianosteno_compiler::{compile_and_write, verify_bundle, DictionaryBundle, MusicCorpus};
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
@@ -54,6 +54,7 @@ fn dispatch(cmd: Cmd) -> Result<(), String> {
             bpm,
         } => compile(&root, &out, seed, iterations, bpm),
         Cmd::ValidateBundle { bundle } => validate_bundle(&bundle),
+        Cmd::MusicScan { root } => music_scan(&root),
         Cmd::Benchmark { bundle } => benchmark(&bundle),
         Cmd::Demo {
             text,
@@ -85,6 +86,18 @@ fn encode_cmd(
         midi,
         replay,
     })
+}
+
+fn music_scan(root: &Path) -> Result<(), String> {
+    let corpus = MusicCorpus::load(root).map_err(|e| e.to_string())?;
+    let hash = corpus.content_hash().map_err(|e| e.to_string())?;
+    println!("{}", serde_json::to_string_pretty(&json!({
+        "manifest": corpus.manifest,
+        "stats": corpus.stats,
+        "content_hash": hash.to_hex(),
+        "qualification": "real CC0 OpenScore Lieder scores, parsed from MusicXML; not a graded piano method and not human performance"
+    })).unwrap());
+    Ok(())
 }
 
 fn compile(root: &Path, out: &Path, seed: u64, iterations: usize, bpm: u16) -> Result<(), String> {

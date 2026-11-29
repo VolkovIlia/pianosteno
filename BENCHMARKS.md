@@ -56,3 +56,17 @@ Bundle files are ~6.4 MB each because they embed the 25,141-entry lexicon, 64 ce
 - Callback p99, worker p99, post-window commit latency: NOT_RUN (no hardware MIDI stream).
 - Memory of the desktop renderer, startup under cold cache, and long-session growth: not measured.
 - Musical quality, teacher preference, comfort and learning transfer: NOT_RUN.
+
+
+## Music corpus (CC0)
+
+| Metric | Value |
+|---|---:|
+| OpenScore Lieder pieces | 50 |
+| Composers / parts | 38 / 108 |
+| Notes | 45,313 |
+| Chord notes | 14,660 |
+| Pitch range | 21–100 |
+| Content hash | `ecdfdc3c04539e3a2ac0302bf9d7c61237bace50b8c9fe0568b194be65c48cca` |
+
+`music-scan` run: ~11 s including loading and checksumming 50 JSONL files. This corpus is Lieder for note/voice statistics, not a graded piano method or human performance.

@@ -28,7 +28,7 @@
 - Точный Unicode codec: 1 112 064 scalar values, 10 000 adversarial строк, END/bridge, controls F2–F7, extension F8–FD.
 - Детерминированный vertical slice `MIDI → жест → digit → текст`; replay и QWERTY; ALSA enumeration через `dlopen` без root.
 - Независимый checker: 64 ячейки, 0 коллизий наблюдаемых сигнатур, Hamming(7,4,3), 84 384 mutation-случая R3, 0 необнаруженных сдвигов.
-- Корпус: FrequencyWords 50k (CC BY-SA 4.0) + 5 глав Достоевского (PD-old), train/held-out по документам.
+- Корпус: FrequencyWords 50k (CC BY-SA 4.0), 5 глав Достоевского (PD-old) и 50 пьес OpenScore Lieder (CC0, 45 313 нот, 38 композиторов).
 - Словарь: 25 141 словоформа, три политики; held-out 8.99 cells/word против 16.55 literal, −45.67%; теоретические 17.28 chars/min при 72 BPM.
 - Desktop egui/eframe: документ, клавиатура, фаза, подсказки, ALSA/QWERTY, recovery, экспорт MIDI.
 
@@ -39,6 +39,7 @@ python3 reference.py
 cargo test --workspace
 cargo test --release -p pianosteno-stenocode --test exhaustive -- --ignored
 cargo run --release -p pianosteno-cli -- compile --root . --out profiles --seed 42 --iterations 3000 --bpm 72
+cargo run --release -p pianosteno-cli -- music-scan --root .
 cargo run --release -p pianosteno-cli -- validate-bundle --bundle profiles/transition_aware_swap-6da30aa94c25.json
 cargo run --release -p pianosteno-desktop
 ```

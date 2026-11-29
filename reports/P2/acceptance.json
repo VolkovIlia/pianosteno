@@ -10,11 +10,11 @@
   },
   "evidence": {
     "reference": "python3 reference.py; artifacts/verification.json",
-    "workspace_tests": "cargo test --workspace: 110 passed, 2 ignored; ignored audits run separately",
+    "workspace_tests": "cargo test --workspace: 111 passed, 2 ignored; ignored audits run separately",
     "bundle": "profiles/transition_aware_swap-6da30aa94c25.json; validate-bundle valid=true",
     "compile_report": "profiles/compilation.json",
     "profiles_manifest": "profiles/manifest.json",
-    "gui_screenshot": "/tmp/pianosteno2.png (environment artifact; launch verified)",
+    "gui_screenshot": "reports/gui-wayland.png",
     "docs": [
       "DECISIONS.md",
       "EVIDENCE.md",

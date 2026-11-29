@@ -96,6 +96,11 @@ pub enum Cmd {
         #[arg(long, value_name = "FILE")]
         bundle: PathBuf,
     },
+    /// Load and verify the pinned CC0 music corpus, print statistics.
+    MusicScan {
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+    },
     /// Print held-out metrics from a compiled bundle.
     Benchmark {
         #[arg(long, value_name = "FILE")]

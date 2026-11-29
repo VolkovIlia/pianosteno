@@ -15,6 +15,9 @@ cp LICENSE README.md AGENTS.md DECISIONS.md EVIDENCE.md BENCHMARKS.md STATUS.jso
 cp profiles/*.json profiles/README.md "$OUT/profiles/" 2>/dev/null || true
 cp data/manifest.json data/LICENSE.md "$OUT/data/"
 cp data/texts/manifest.json "$OUT/data/" 2>/dev/null || true
+mkdir -p "$OUT/data/music"
+cp data/music/manifest.json data/music/README.md "$OUT/data/music/"
+cp data/music/*.jsonl "$OUT/data/music/"
 cp -r docs "$OUT/docs/"
 cp reports/deadlion-pass.json reports/deadlion-pass-p45.json reports/deadlion-policy.json reports/deadlion-policy-p45.json reports/gui-wayland.png "$OUT/reports/" 2>/dev/null || true
 cp scripts/verify.sh "$OUT/"

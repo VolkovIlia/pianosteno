@@ -6,12 +6,14 @@ pub mod bundle;
 pub mod checker;
 pub mod corpus;
 pub mod dictionary;
+pub mod music;
 
 pub use benchmark::{evaluate, MetricsReport};
 pub use bundle::{BundleSummary, CellSnapshot, DictionaryBundle};
 pub use checker::{verify_bundle, CheckReport};
 pub use corpus::{Corpus, Document, Manifest, SourceRecord};
 pub use dictionary::{build, literal_only_lexicon, BuildStats, Policy};
+pub use music::{MusicCorpus, MusicStats};
 
 use pianosteno_model::{ContentHash, Error, Result};
 use serde::{Deserialize, Serialize};

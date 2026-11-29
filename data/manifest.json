@@ -24,11 +24,30 @@
       "allowed_use": "training_validation_and_redistribution",
       "redistribution": "public_domain",
       "transformation": "HTML to plain text; chapter split; document-level train/held-out split"
+    },
+    {
+      "id": "openscore-lieder-cc0",
+      "kind": "music",
+      "url": "https://github.com/OpenScore/Lieder",
+      "retrieved_at": "2026-11-30",
+      "sha256": "see data/music/manifest.json (per piece)",
+      "data_license": "CC0-1.0",
+      "attribution": "OpenScore Lieder Corpus, https://github.com/OpenScore/Lieder",
+      "allowed_use": "training_validation_and_redistribution",
+      "redistribution": "CC0-1.0",
+      "transformation": "pinned commit; MXL MusicXML note/backup/forward/chord parse to 480-PPQ JSONL"
     }
   ],
   "frequency_file": "data/frequency/ru_50k.txt",
   "text_manifest": "data/texts/manifest.json",
-  "train_documents": ["dostoevsky_ch1", "dostoevsky_ch2", "dostoevsky_ch3"],
-  "heldout_documents": ["dostoevsky_ch4", "dostoevsky_ch5"],
+  "train_documents": [
+    "dostoevsky_ch1",
+    "dostoevsky_ch2",
+    "dostoevsky_ch3"
+  ],
+  "heldout_documents": [
+    "dostoevsky_ch4",
+    "dostoevsky_ch5"
+  ],
   "note": "Held-out documents are fiction by one author. FrequencyWords is conversational subtitles. Neither is a representative sample of all Russian writing; metrics are reported per source and are not a product efficacy claim."
 }

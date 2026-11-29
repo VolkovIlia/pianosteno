@@ -18,7 +18,7 @@
     },
     "P3": {
       "status": "PASS",
-      "scope": "licensed corpus, 25,141 words, three policies, held-out metrics; one-author fiction only"
+      "scope": "licensed FrequencyWords + 5 PD chapters; new 50-piece CC0 OpenScore Lieder corpus (45,313 notes, 38 composers); three dictionary policies and held-out metrics"
     },
     "P4": {
       "status": "PARTIAL",
@@ -70,7 +70,8 @@
     ],
     "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 67e0b67d668b14156a8c9d63eff25ec3ff0256871f2190e6d377741e3e274021; reports/release.md",
     "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage",
-    "deadlion_p45": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage"
+    "deadlion_p45": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage",
+    "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md"
   },
   "deadlion_verify": "PASS on new task 62650e2c-c48d-492e-86fb-55cf08d23923 for P4/P5: reports/deadlion-pass-p45.json, 16 paths, 13/13 coverage. Earlier task 719a7f54 passed the refactor; 87d5d0d6 is stale.",
   "hardware": {
@@ -84,6 +85,6 @@
     "held-out corpus is one PD author; not all Russian",
     "no human WPM/learning evidence",
     "no system-wide IME; local editor/copy/export only",
-    "real music corpus not ingested; carriers and templates are symbolic/original"
+    "OpenScore corpus is Lieder for statistics, not a graded piano method or human performance"
   ]
 }

@@ -13,6 +13,7 @@ pianosteno-midi-io.workspace = true
 pianosteno-engine.workspace = true
 pianosteno-editor.workspace = true
 pianosteno-learning.workspace = true
+pianosteno-compiler.workspace = true
 pianosteno-fingering.workspace = true
 eframe.workspace = true
 egui.workspace = true

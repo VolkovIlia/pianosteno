@@ -1,0 +1,8 @@
+{
+  "adjacent_cell_pairs": 243,
+  "unique_prefix_codes": 326,
+  "roundtrip_cases": 2262,
+  "seed": 42,
+  "sample_cells": 55,
+  "limitations": "symbolic cells only; no timing recognition, corpus fitting, fingering or human validation"
+}

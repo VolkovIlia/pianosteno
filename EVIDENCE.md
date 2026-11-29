@@ -1,0 +1,104 @@
+# Evidence log
+
+Environment: Fedora Linux 44, KDE Wayland, Rust 1.99.0, Python 3.14.8. Date: 2026-11-29. Exact commands are reproducible from the repository root. `NOT_RUN` is never reported as PASS.
+
+## 1. Oracle and P0 parity
+
+```
+python3 reference.py
+# adjacent_cell_pairs 243, unique_prefix_codes 326, roundtrip_cases 2262
+cargo test -p pianosteno-stenocode --test reference_parity
+# 3 passed: dictionary byte-exact, 81 oracle texts, all 64 P2/R3 cells
+cargo test -p pianosteno-carrier
+# 5 passed; P2 counts 192/1024/416/22528/36192/96
+#              R3 counts 320/1024/544/33792/47328/0
+cargo test -p pianosteno-model -p pianosteno-editor -p pianosteno-harmony -p pianosteno-fingering -p pianosteno-midi_io -p pianosteno-engine -p pianosteno-learning
+```
+
+`cargo test --workspace`: 111 tests passed, 0 failed, 2 ignored exhaustive tests. The ignored tests were then run explicitly:
+
+```
+cargo test --release -p pianosteno-stenocode --test exhaustive -- --ignored
+# every_unicode_scalar_roundtrips_through_f1 ... ok (1,112,064 scalars)
+# ten_thousand_adversarial_strings_roundtrip ... ok
+# 2 passed in 0.69s (test body), 17.7s including build
+```
+
+P2/R3 exact verification via CLI:
+
+```
+cargo run --release -p pianosteno-cli -- verify-profile --profile P2
+cargo run --release -p pianosteno-cli -- verify-profile --profile R3
+# valid=true for both; R3 Hamming distance 3; R3 undetected slot shifts 0
+```
+
+## 2. Vertical slice and MIDI
+
+```
+./target/release/pianosteno-cli decode --replay target/demo.replay.jsonl --profile R3 --json
+# text "я не знаю.", finished true, accepted 12, rejected 0
+```
+
+Production dictionary:
+
+```
+./target/release/pianosteno-cli encode \
+  --text 'Раскольников вышел на улицу. Привет, мир! 2026 ₽ 😀' \
+  --profile R3 --lexicon profiles/transition_aware_swap-6da30aa94c25.json \
+  --replay /tmp/prod.replay.jsonl --midi /tmp/prod.mid
+# cells 92, 0.37s wall including lexicon load, score build and file writes
+./target/release/pianosteno-cli decode --replay /tmp/prod.replay.jsonl \
+  --profile R3 --lexicon profiles/transition_aware_swap-6da30aa94c25.json --json
+# exact text, finished true, accepted 92, rejected 0
+```
+
+ALSA enumeration works without root:
+
+```
+./target/release/pianosteno-cli ports
+# Midi Through 14:0, PipeWire-System 144:0, PipeWire-RT-Event 145:0
+```
+
+`vmpk` is not installed and no Roland FP-10 USB device is enumerated. No hardware note-on stream, VMPK smoke, callback latency or FP-10 report is claimed; those gates are NOT_RUN.
+
+Desktop:
+
+```
+cargo build --release -p pianosteno-desktop
+timeout 8s ./target/release/pianosteno-desktop   # stayed alive, exit 124 from timeout
+grim reports/gui-wayland.png                       # 1920x1080 Wayland capture
+```
+
+The capture shows the app in a KDE Wayland session with the 88-key view, phase display, document panel, MIDI panel and recovery area. QWERTY key injection was not automated in this environment; key handling has unit tests (`cargo test -p pianosteno-midi_io`, 15 passed).
+
+## 3. Dictionary compilation and independent verification
+
+```
+./target/release/pianosteno-cli compile --root . --out profiles --seed 42 --iterations 3000 --bpm 72
+# real 1m47.3s; 3 bundles, all valid
+./target/release/pianosteno-cli validate-bundle \
+  --bundle profiles/transition_aware_swap-6da30aa94c25.json
+# valid=true, 0 violation; 0.25s, 48 MB RSS
+```
+
+Independently recomputed checks: 64 cells, 64 unique observable signatures, 320 internal steps, 1024 adjacent pairs, 544 rejected deletions, 33,792 rejected insertions, 47,328 same-slot substitutions, 2,720 rejected shifts, 0 undetected shifts, 544 fingering steps, Hamming distance 3. The checker recomputes from serialized cells and compares the stored reports.
+
+## 4. Data
+
+- `data/frequency/ru_50k.txt`: 50,000 rows, SHA-256 `6095f507...c4e7f`, CC BY-SA 4.0, pinned FrequencyWords commit.
+- `data/texts/dostoevsky_ch1..5.txt`: 16411, 34968, 34307, 26822, 37953 Unicode scalars; per-file SHA-256 in `data/texts/manifest.json`; PD-old.
+- Train: chapters 1–3. Held-out: chapters 4–5. Split is document-level and fixed before counts.
+- Fetch/ETL: `tools/corpus/fetch_texts.py`; license notes: `data/LICENSE.md`.
+
+## 5. Not run
+
+| Claim | Status | Reason |
+|---|---|---|
+| VMPK→ALSA→app typed transcript | NOT_RUN | VMPK not installed in environment |
+| FP-10 USB note/velocity/chord/sustain | NOT_RUN | No Roland USB device enumerated |
+| Callback p99 / worker p99 | NOT_RUN | No kernel MIDI callback stream; queue logic tested, not latency |
+| Real teacher review of fingering/harmony | NOT_RUN | No independent teacher available |
+| Human pre/post learning transfer | NOT_RUN | No participants/consent protocol executed |
+| All Russian genres / all harmonics | NOT_RUN | Held-out is one PD author, five chapters; rules are a conservative subset |
+
+These are open defects/evidence gaps, not hidden successes.

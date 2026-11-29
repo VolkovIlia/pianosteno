@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-11-29",
+  "profile": "R3-C-major-v1",
+  "seed": 42,
+  "iterations": 3000,
+  "bpm": 72,
+  "manifest_hash": "b4f4a67426249ae564c3ca115d82ad8cb040530fb2a9a5f109fcf97be7a7b841",
+  "train_documents": [
+    "dostoevsky_ch1",
+    "dostoevsky_ch2",
+    "dostoevsky_ch3"
+  ],
+  "heldout_documents": [
+    "dostoevsky_ch4",
+    "dostoevsky_ch5"
+  ],
+  "data_license": "CC-BY-SA-4.0 for FrequencyWords-derived dictionary; text public domain PD-old; software AGPL-3.0-or-later",
+  "items": [
+    {
+      "file": "benefit_greedy-a8b76c38e6db.json",
+      "bundle_id": "benefit_greedy-a8b76c38e6db",
+      "policy": "benefit_greedy",
+      "bundle_hash": "a8b76c38e6db45ce430aa807bee328cd4e9030bcad5f99e9f4c4d7d905f14c38",
+      "sha256": "ae7d4b8e2d5b91a08799052bb448ef54b38a73ad24f30fe6c566cd4648f1cf7a",
+      "entries": 25351,
+      "coverage_heldout": 0.7997601918465228,
+      "cells_per_word_heldout": 8.98960831334932,
+      "payload_reduction_pct": 45.66952908921821,
+      "transition_cost_before": 249463.6527777794,
+      "transition_cost_after": 249463.6527777794
+    },
+    {
+      "file": "frequency-02dc1bcefe06.json",
+      "bundle_id": "frequency-02dc1bcefe06",
+      "policy": "frequency",
+      "bundle_hash": "02dc1bcefe063b48c92274df911740dfe8dd8f8732900413668e7bebb04edcc7",
+      "sha256": "6f5de9b6d9a8aa0f69908133b152fb230e4ff4fd526acec5c4ddcf8a89211114",
+      "entries": 25351,
+      "coverage_heldout": 0.8092525979216627,
+      "cells_per_word_heldout": 9.008792965627498,
+      "payload_reduction_pct": 45.553582859282336,
+      "transition_cost_before": 257104.29166666814,
+      "transition_cost_after": 257104.29166666814
+    },
+    {
+      "file": "transition_aware_swap-6da30aa94c25.json",
+      "bundle_id": "transition_aware_swap-6da30aa94c25",
+      "policy": "transition_aware_swap",
+      "bundle_hash": "6da30aa94c25948f2a8269d6e91b02979e088bdff77733bc56e5eaaddbd410cf",
+      "sha256": "ffcbfe9d84aae9f7a702b598e5492036b68f057da045be0b0359da06a58b701d",
+      "entries": 25351,
+      "coverage_heldout": 0.7997601918465228,
+      "cells_per_word_heldout": 8.98960831334932,
+      "payload_reduction_pct": 45.66952908921821,
+      "transition_cost_before": 249463.6527777794,
+      "transition_cost_after": 248979.6888888898
+    }
+  ]
+}

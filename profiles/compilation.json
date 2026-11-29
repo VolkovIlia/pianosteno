@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "iterations": 3000,
+  "bpm": 72,
+  "manifest_hash": "b4f4a67426249ae564c3ca115d82ad8cb040530fb2a9a5f109fcf97be7a7b841",
+  "train_documents": [
+    "dostoevsky_ch1",
+    "dostoevsky_ch2",
+    "dostoevsky_ch3"
+  ],
+  "heldout_documents": [
+    "dostoevsky_ch4",
+    "dostoevsky_ch5"
+  ],
+  "literal_baseline": {
+    "chars": 64775,
+    "words": 10008,
+    "coverage": 0.12440047961630696,
+    "dictionary_cells": 165594,
+    "literal_cells": 165594,
+    "beats": 496782.0,
+    "cells_per_word": 16.546163069544363,
+    "payload_reduction_pct": 0.0,
+    "chars_per_min_theoretical": 9.38802130511975
+  },
+  "rows": [
+    {
+      "policy": "frequency",
+      "bundle_id": "frequency-02dc1bcefe06",
+      "hash": "02dc1bcefe063b48c92274df911740dfe8dd8f8732900413668e7bebb04edcc7",
+      "entries": 25351,
+      "words": 25141,
+      "coverage": 0.8092525979216627,
+      "cells_per_word": 9.008792965627498,
+      "payload_reduction_pct": 45.553582859282336,
+      "chars_per_min_theoretical": 17.24267968056788,
+      "transition_cost_before": 257104.29166666814,
+      "transition_cost_after": 257104.29166666814,
+      "valid": true
+    },
+    {
+      "policy": "benefit_greedy",
+      "bundle_id": "benefit_greedy-a8b76c38e6db",
+      "hash": "a8b76c38e6db45ce430aa807bee328cd4e9030bcad5f99e9f4c4d7d905f14c38",
+      "entries": 25351,
+      "words": 25141,
+      "coverage": 0.7997601918465228,
+      "cells_per_word": 8.98960831334932,
+      "payload_reduction_pct": 45.66952908921821,
+      "chars_per_min_theoretical": 17.2794771474302,
+      "transition_cost_before": 249463.6527777794,
+      "transition_cost_after": 249463.6527777794,
+      "valid": true
+    },
+    {
+      "policy": "transition_aware_swap",
+      "bundle_id": "transition_aware_swap-6da30aa94c25",
+      "hash": "6da30aa94c25948f2a8269d6e91b02979e088bdff77733bc56e5eaaddbd410cf",
+      "entries": 25351,
+      "words": 25141,
+      "coverage": 0.7997601918465228,
+      "cells_per_word": 8.98960831334932,
+      "payload_reduction_pct": 45.66952908921821,
+      "chars_per_min_theoretical": 17.2794771474302,
+      "transition_cost_before": 249463.6527777794,
+      "transition_cost_after": 248979.6888888898,
+      "valid": true
+    }
+  ],
+  "checks": [
+    {
+      "valid": true,
+      "bundle_hash": "02dc1bcefe063b48c92274df911740dfe8dd8f8732900413668e7bebb04edcc7",
+      "checks": [
+        "hash",
+        "lexicon_validate",
+        "prefix_free",
+        "mandatory_fallback",
+        "cell_graph",
+        "voice_leading",
+        "mutations",
+        "fingering",
+        "metrics"
+      ],
+      "violations": [],
+      "counts": {
+        "entries": 25351,
+        "word_entries": 25141,
+        "cells": 64,
+        "unique_cells": 64,
+        "internal_steps": 320,
+        "adjacent_pairs": 1024,
+        "rejected_deletions": 544,
+        "rejected_insertions": 33792,
+        "rejected_substitutions": 47328,
+        "rejected_shifts": 2720,
+        "undetected_shifts": 0,
+        "fingerprint_steps": 544
+      }
+    },
+    {
+      "valid": true,
+      "bundle_hash": "a8b76c38e6db45ce430aa807bee328cd4e9030bcad5f99e9f4c4d7d905f14c38",
+      "checks": [
+        "hash",
+        "lexicon_validate",
+        "prefix_free",
+        "mandatory_fallback",
+        "cell_graph",
+        "voice_leading",
+        "mutations",
+        "fingering",
+        "metrics"
+      ],
+      "violations": [],
+      "counts": {
+        "entries": 25351,
+        "word_entries": 25141,
+        "cells": 64,
+        "unique_cells": 64,
+        "internal_steps": 320,
+        "adjacent_pairs": 1024,
+        "rejected_deletions": 544,
+        "rejected_insertions": 33792,
+        "rejected_substitutions": 47328,
+        "rejected_shifts": 2720,
+        "undetected_shifts": 0,
+        "fingerprint_steps": 544
+      }
+    },
+    {
+      "valid": true,
+      "bundle_hash": "6da30aa94c25948f2a8269d6e91b02979e088bdff77733bc56e5eaaddbd410cf",
+      "checks": [
+        "hash",
+        "lexicon_validate",
+        "prefix_free",
+        "mandatory_fallback",
+        "cell_graph",
+        "voice_leading",
+        "mutations",
+        "fingering",
+        "metrics"
+      ],
+      "violations": [],
+      "counts": {
+        "entries": 25351,
+        "word_entries": 25141,
+        "cells": 64,
+        "unique_cells": 64,
+        "internal_steps": 320,
+        "adjacent_pairs": 1024,
+        "rejected_deletions": 544,
+        "rejected_insertions": 33792,
+        "rejected_substitutions": 47328,
+        "rejected_shifts": 2720,
+        "undetected_shifts": 0,
+        "fingerprint_steps": 544
+      }
+    }
+  ],
+  "note": "Theoretical chars/min assumes continuous execution without thinking pauses or errors. Coverage and beats are measured on held-out public-domain fiction; FrequencyWords is conversational subtitles. Not a human-speed or learning claim."
+}

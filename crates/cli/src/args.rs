@@ -30,6 +30,17 @@ pub enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Open a virtual ALSA input and decode live notes to text.
+    Listen {
+        #[arg(long, default_value_t = 30)]
+        seconds: u64,
+        #[arg(long, default_value = "R3")]
+        profile: String,
+        #[arg(long, default_value_t = 40)]
+        bpm: u16,
+        #[arg(long, value_name = "FILE")]
+        lexicon: Option<PathBuf>,
+    },
     /// Exhaustively verify a carrier's finite graph and mutation model.
     VerifyProfile {
         #[arg(long, default_value = "R3")]

@@ -3,6 +3,7 @@
 use crate::args::{Cli, Cmd};
 use crate::decode::decode;
 use crate::encode::{demo, encode_command, EncodeRequest};
+use crate::listen::listen;
 use crate::monitor::{monitor, ports};
 use crate::verify::{verify_harmony, verify_profile};
 use clap::Parser;
@@ -22,7 +23,36 @@ fn dispatch(cmd: Cmd) -> Result<(), String> {
             seconds,
             json,
         } => monitor(&port, seconds, json),
+        Cmd::Listen {
+            seconds,
+            profile,
+            bpm,
+            lexicon,
+        } => listen(&profile, bpm, seconds, lexicon.as_deref()),
         Cmd::VerifyProfile { profile } => verify_profile(&profile),
+        Cmd::VerifyHarmony => verify_harmony(),
+        other => dispatch_build(other),
+    }
+}
+
+fn dispatch_build(cmd: Cmd) -> Result<(), String> {
+    match cmd {
+        Cmd::Compile {
+            root,
+            out,
+            seed,
+            iterations,
+            bpm,
+        } => compile(&root, &out, seed, iterations, bpm),
+        Cmd::ValidateBundle { bundle } => validate_bundle(&bundle),
+        Cmd::MusicScan { root } => music_scan(&root),
+        Cmd::Benchmark { bundle } => benchmark(&bundle),
+        other => dispatch_media(other),
+    }
+}
+
+fn dispatch_media(cmd: Cmd) -> Result<(), String> {
+    match cmd {
         Cmd::Encode {
             text,
             text_file,
@@ -45,23 +75,13 @@ fn dispatch(cmd: Cmd) -> Result<(), String> {
             lexicon,
             json,
         } => decode(&replay, &profile, lexicon.as_deref(), json),
-        Cmd::VerifyHarmony => verify_harmony(),
-        Cmd::Compile {
-            root,
-            out,
-            seed,
-            iterations,
-            bpm,
-        } => compile(&root, &out, seed, iterations, bpm),
-        Cmd::ValidateBundle { bundle } => validate_bundle(&bundle),
-        Cmd::MusicScan { root } => music_scan(&root),
-        Cmd::Benchmark { bundle } => benchmark(&bundle),
         Cmd::Demo {
             text,
             profile,
             bpm,
             out,
         } => demo(&text, &profile, bpm, &out),
+        _ => Err("unhandled command".into()),
     }
 }
 

@@ -117,3 +117,17 @@ warning     dl-analyze heuristic only
 ```
 
 This covers the MusicXML ETL, 50 checksummed JSONL pieces, Rust loader, `music-scan` CLI, P3 evidence and license manifest.
+
+
+## VMPK task PASS (00:23)
+
+New task `bf6d3394-4b7e-495c-ba8a-2677f802a529` at `7d7e426` received the VMPK monitor change (`7c8720a`):
+
+```text
+receipt  reports/deadlion-pass-p1.json
+status   PASS
+paths    7
+coverage 4/4
+```
+
+The event path VMPK→ALSA→Rust is real; the full VMPK-driven cell transcript and FP-10 remain outside this receipt.

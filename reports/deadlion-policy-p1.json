@@ -1,0 +1,9 @@
+{
+  "tests": ["cargo", "test", "--workspace", "--lib"],
+  "testsScope": [
+    "crates",
+    "STATUS.json",
+    "reports/P1/acceptance.json",
+    "reports/vmpk-events.log"
+  ]
+}

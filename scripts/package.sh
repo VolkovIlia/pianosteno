@@ -19,7 +19,7 @@ mkdir -p "$OUT/data/music"
 cp data/music/manifest.json data/music/README.md "$OUT/data/music/"
 cp data/music/*.jsonl "$OUT/data/music/"
 cp -r docs "$OUT/docs/"
-cp reports/deadlion-pass.json reports/deadlion-pass-p45.json reports/deadlion-policy.json reports/deadlion-policy-p45.json reports/deadlion-pass-music.json reports/deadlion-policy-music.json reports/gui-wayland.png "$OUT/reports/" 2>/dev/null || true
+cp reports/deadlion-pass.json reports/deadlion-pass-p45.json reports/deadlion-policy.json reports/deadlion-policy-p45.json reports/deadlion-pass-music.json reports/deadlion-policy-music.json reports/deadlion-pass-p1.json reports/deadlion-policy-p1.json reports/gui-wayland.png reports/vmpk-test.md reports/vmpk-events.log reports/vmpk-wayland.png "$OUT/reports/" 2>/dev/null || true
 cp scripts/verify.sh "$OUT/"
 (cd "$OUT" && sha256sum bin/pianosteno-cli bin/pianosteno-desktop profiles/*.json > SHA256SUMS)
 tar -C dist -czf "dist/${NAME}.tar.gz" "$NAME"

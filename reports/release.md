@@ -4,7 +4,7 @@ Built 2026-11-29 from code commit `f560b8f`; final docs/receipts included after 
 
 ```text
 dist/pianosteno-0.1.0-linux-x86_64.tar.gz
-sha256 643a1fa75245c6f732a5df6e40df398e9a815aebb281406b3c278a23eb924f6c
+sha256 f5879625dbe8e9ec6031112337ec4d2aafcfe2a9a923c2c735f52000756982a5
 size   7.6 MB
 ```
 

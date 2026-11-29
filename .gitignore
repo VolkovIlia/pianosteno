@@ -1,0 +1,7 @@
+/target
+**/*.rs.bk
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+reports/local/
+.data/

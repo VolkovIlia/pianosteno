@@ -1,0 +1,11 @@
+[package]
+name = "pianosteno-fingering"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+pianosteno-model.workspace = true
+serde.workspace = true
+thiserror.workspace = true

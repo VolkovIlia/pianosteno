@@ -1,0 +1,55 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/model",
+    "crates/carrier",
+    "crates/stenocode",
+    "crates/harmony",
+    "crates/fingering",
+    "crates/midi_io",
+    "crates/engine",
+    "crates/editor",
+    "crates/learning",
+    "crates/compiler",
+    "crates/desktop",
+    "crates/cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "AGPL-3.0-or-later"
+repository = "local"
+
+[workspace.dependencies]
+pianosteno-model = { path = "crates/model" }
+pianosteno-carrier = { path = "crates/carrier" }
+pianosteno-stenocode = { path = "crates/stenocode" }
+pianosteno-harmony = { path = "crates/harmony" }
+pianosteno-fingering = { path = "crates/fingering" }
+pianosteno-midi-io = { path = "crates/midi_io" }
+pianosteno-engine = { path = "crates/engine" }
+pianosteno-editor = { path = "crates/editor" }
+pianosteno-learning = { path = "crates/learning" }
+pianosteno-compiler = { path = "crates/compiler" }
+
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+sha2 = "0.11.2"
+hex = "0.4.3"
+clap = { version = "4.6.10", features = ["derive"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+unicode-segmentation = "1.13.3"
+midly = "0.5.3"
+proptest = "1.12.0"
+libc = "0.2"
+eframe = { version = "0.37.0", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+egui = "0.37.0"
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,22 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: fmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: test
+        run: cargo test --workspace
+      - name: exhaustive Unicode
+        run: cargo test --release -p pianosteno-stenocode --test exhaustive -- --ignored
+      - name: oracle
+        run: python3 reference.py
+      - name: validate default bundle
+        run: cargo run --release -p pianosteno-cli -- validate-bundle --bundle profiles/transition_aware_swap-6da30aa94c25.json

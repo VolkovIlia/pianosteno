@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "frequencywords-ru-50k",
+      "kind": "frequency",
+      "url": "https://raw.githubusercontent.com/hermitdave/FrequencyWords/525f9b560de45753a5ea01069454e72e9aa541c6/content/2018/ru/ru_50k.txt",
+      "retrieved_at": "2026-11-29",
+      "sha256": "6095f507cc167488ec66ada5a85ac50433503a08ad24a07c6eabdf54352c4e7f",
+      "data_license": "CC-BY-SA-4.0",
+      "attribution": "FrequencyWords by Hermit Dave, derived from OpenSubtitles 2018; https://github.com/hermitdave/FrequencyWords",
+      "allowed_use": "training_and_redistribution_with_attribution_sharealike",
+      "redistribution": "data_and_derived_dictionary_under_CC-BY-SA-4.0",
+      "transformation": "split on whitespace; surface wordforms; counts retained"
+    },
+    {
+      "id": "wikisource-dostoevsky-pd",
+      "kind": "text",
+      "url": "https://ru.wikisource.org/w/api.php (five chapter pages; exact URLs in data/texts/manifest.json)",
+      "retrieved_at": "2026-11-29",
+      "sha256": "see data/texts/manifest.json",
+      "data_license": "PD-old",
+      "attribution": "Ф. М. Достоевский, «Преступление и наказание» (1866); Wikisource; author died 1881",
+      "allowed_use": "training_validation_and_redistribution",
+      "redistribution": "public_domain",
+      "transformation": "HTML to plain text; chapter split; document-level train/held-out split"
+    }
+  ],
+  "frequency_file": "data/frequency/ru_50k.txt",
+  "text_manifest": "data/texts/manifest.json",
+  "train_documents": ["dostoevsky_ch1", "dostoevsky_ch2", "dostoevsky_ch3"],
+  "heldout_documents": ["dostoevsky_ch4", "dostoevsky_ch5"],
+  "note": "Held-out documents are fiction by one author. FrequencyWords is conversational subtitles. Neither is a representative sample of all Russian writing; metrics are reported per source and are not a product efficacy claim."
+}

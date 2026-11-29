@@ -1,0 +1,17 @@
+[package]
+name = "pianosteno-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+pianosteno-model.workspace = true
+pianosteno-carrier.workspace = true
+pianosteno-stenocode.workspace = true
+pianosteno-midi-io.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+pianosteno-editor.workspace = true

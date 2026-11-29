@@ -128,11 +128,7 @@ impl HandProfile {
         let mut p = Self::adult_medium();
         p.id = "adult-small-v1".into();
         p.max_span_mm = 145.0;
-        for i in 1..=5 {
-            for j in 1..=5 {
-                p.reach_mm[i][j].max_mm *= 0.9;
-            }
-        }
+        p.scale_reach(0.9);
         p
     }
 
@@ -140,13 +136,17 @@ impl HandProfile {
         let mut p = Self::adult_medium();
         p.id = "child-safe-v1".into();
         p.max_span_mm = 115.0;
-        for i in 1..=5 {
-            for j in 1..=5 {
-                p.reach_mm[i][j].max_mm *= 0.75;
-            }
-        }
+        p.scale_reach(0.75);
         p.travel_speed_mm_per_ms = 0.75;
         p
+    }
+
+    fn scale_reach(&mut self, factor: f64) {
+        for row in self.reach_mm.iter_mut().skip(1) {
+            for cell in row.iter_mut().skip(1) {
+                cell.max_mm *= factor;
+            }
+        }
     }
 
     pub fn reach(&self, a: Finger, b: Finger) -> Reach {

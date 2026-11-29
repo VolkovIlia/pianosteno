@@ -76,7 +76,7 @@
     "vmpk": "reports/vmpk-test.md; VMPK 0.9.1 \u2192 ALSA PianoSteno input \u2192 Rust monitor, 4 real note events; full VMPK cell transcript/FP-10 NOT_RUN",
     "deadlion_p1": "reports/deadlion-pass-p1.json; task 58c924f7, 11 paths, 7/7 coverage"
   },
-  "deadlion_verify": "PASS on new tasks 719a7f54 (refactor), 62650e2c (P4/P5), 668f2aa9 (music), 58c924f7 (VMPK listener). Latest receipt reports/deadlion-pass-p1.json: 11 paths, 9/9 coverage.",
+  "deadlion_verify": "PASS on new tasks 719a7f54 (refactor), 62650e2c (P4/P5), 668f2aa9 (music), 58c924f7 (VMPK) and d17a222f (final CI clippy fix). Latest receipt reports/deadlion-pass-final.json.",
   "hardware": {
     "alsa_enumeration": "PASS",
     "vmpk": "NOT_RUN (not installed)",

@@ -9,6 +9,54 @@ use std::path::Path;
 
 pub const SCHEMA_VERSION: i64 = 2;
 
+const SCHEMA_SQL: &str = r#"
+            CREATE TABLE IF NOT EXISTS documents (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                revision INTEGER NOT NULL,
+                text TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS operations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+                revision INTEGER NOT NULL,
+                action_json TEXT NOT NULL,
+                before_hash TEXT NOT NULL,
+                after_hash TEXT NOT NULL,
+                committed_at TEXT NOT NULL,
+                UNIQUE(document_id, revision)
+            );
+            CREATE TABLE IF NOT EXISTS sessions (
+                id TEXT PRIMARY KEY,
+                document_id TEXT,
+                profile_hash TEXT NOT NULL,
+                lexicon_hash TEXT NOT NULL,
+                source TEXT NOT NULL,
+                bpm INTEGER NOT NULL,
+                started_at TEXT NOT NULL,
+                finished_at TEXT,
+                status TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS skill_state (
+                skill TEXT NOT NULL,
+                profile TEXT NOT NULL,
+                alpha REAL NOT NULL,
+                beta REAL NOT NULL,
+                samples INTEGER NOT NULL,
+                last_at TEXT,
+                PRIMARY KEY(skill, profile)
+            );
+            CREATE TABLE IF NOT EXISTS profiles (
+                id TEXT PRIMARY KEY,
+                version TEXT NOT NULL,
+                hash TEXT NOT NULL,
+                json_path TEXT,
+                source_manifest TEXT
+            );
+            "#;
+
 pub struct Storage {
     conn: Connection,
 }
@@ -56,56 +104,7 @@ impl Storage {
 
     fn migrate(&mut self) -> Result<()> {
         let tx = self.conn.transaction().map_err(map_err)?;
-        tx.execute_batch(
-            r#"
-            CREATE TABLE IF NOT EXISTS documents (
-                id TEXT PRIMARY KEY,
-                title TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                revision INTEGER NOT NULL,
-                text TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS operations (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-                revision INTEGER NOT NULL,
-                action_json TEXT NOT NULL,
-                before_hash TEXT NOT NULL,
-                after_hash TEXT NOT NULL,
-                committed_at TEXT NOT NULL,
-                UNIQUE(document_id, revision)
-            );
-            CREATE TABLE IF NOT EXISTS sessions (
-                id TEXT PRIMARY KEY,
-                document_id TEXT,
-                profile_hash TEXT NOT NULL,
-                lexicon_hash TEXT NOT NULL,
-                source TEXT NOT NULL,
-                bpm INTEGER NOT NULL,
-                started_at TEXT NOT NULL,
-                finished_at TEXT,
-                status TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS skill_state (
-                skill TEXT NOT NULL,
-                profile TEXT NOT NULL,
-                alpha REAL NOT NULL,
-                beta REAL NOT NULL,
-                samples INTEGER NOT NULL,
-                last_at TEXT,
-                PRIMARY KEY(skill, profile)
-            );
-            CREATE TABLE IF NOT EXISTS profiles (
-                id TEXT PRIMARY KEY,
-                version TEXT NOT NULL,
-                hash TEXT NOT NULL,
-                json_path TEXT,
-                source_manifest TEXT
-            );
-            "#,
-        )
-        .map_err(map_err)?;
+        tx.execute_batch(SCHEMA_SQL).map_err(map_err)?;
         tx.pragma_update(None, "user_version", SCHEMA_VERSION)
             .map_err(map_err)?;
         tx.commit().map_err(map_err)?;
@@ -266,73 +265,5 @@ fn map_err(e: rusqlite::Error) -> Error {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use pianosteno_model::{Action, TokenKind};
-
-    #[test]
-    fn migrations_are_idempotent() {
-        let s = Storage::open_memory().unwrap();
-        assert_eq!(s.schema_version().unwrap(), SCHEMA_VERSION);
-    }
-
-    #[test]
-    fn append_is_revision_checked_and_loads_exact_text() {
-        let mut s = Storage::open_memory().unwrap();
-        s.create_document("d1", "test", "2026-01-01T00:00:00Z")
-            .unwrap();
-        let (mut doc, _) = s.load_document("d1").unwrap().unwrap();
-        doc.apply(Action::insert_literal("ё", TokenKind::Word))
-            .unwrap();
-        let e = doc.journal().last().unwrap().clone();
-        s.append_operation("d1", 0, &e, doc.text(), "2026-01-01T00:00:01Z")
-            .unwrap();
-        let (loaded, _) = s.load_document("d1").unwrap().unwrap();
-        assert_eq!(loaded.text(), "ё");
-        assert_eq!(s.operations("d1").unwrap().len(), 1);
-        let err = s.append_operation("d1", 0, &e, doc.text(), "2026-01-01T00:00:02Z");
-        assert!(err.is_err());
-    }
-
-    #[test]
-    fn journal_rehydrates_text_exactly() {
-        let mut s = Storage::open_memory().unwrap();
-        s.create_document("d", "test", "t0").unwrap();
-        let mut doc = Document::new();
-        for action in [
-            Action::insert_literal("я", TokenKind::Word),
-            Action::insert_literal(" ", TokenKind::Space),
-            Action::insert_literal("не", TokenKind::Word),
-            Action::CapNext,
-            Action::insert_literal("знаю.", TokenKind::Word),
-            Action::DeleteGrapheme,
-        ] {
-            let rev = doc.revision();
-            doc.apply(action).unwrap();
-            let e = doc.journal().last().unwrap().clone();
-            s.append_operation("d", rev, &e, doc.text(), "t").unwrap();
-        }
-        let (loaded, _) = s.load_document("d").unwrap().unwrap();
-        assert_eq!(loaded.text(), doc.text());
-        let mut replayed = Document::new();
-        for (_, action_json, _, _) in s.operations("d").unwrap() {
-            let action: Action = serde_json::from_str(&action_json).unwrap();
-            replayed.apply(action).unwrap();
-        }
-        assert_eq!(replayed.text(), doc.text());
-    }
-
-    #[test]
-    fn delete_cascades_operations() {
-        let mut s = Storage::open_memory().unwrap();
-        s.create_document("d1", "test", "t").unwrap();
-        let mut doc = Document::new();
-        doc.apply(Action::insert_literal("a", TokenKind::Literal))
-            .unwrap();
-        let e = doc.journal().last().unwrap().clone();
-        s.append_operation("d1", 0, &e, doc.text(), "t2").unwrap();
-        s.delete_document("d1").unwrap();
-        assert!(s.operations("d1").unwrap().is_empty());
-        assert!(s.list_documents().unwrap().is_empty());
-    }
-}
+#[path = "storage_tests.rs"]
+mod tests;

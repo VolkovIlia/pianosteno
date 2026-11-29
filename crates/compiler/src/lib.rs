@@ -48,6 +48,8 @@ pub struct CompilationReport {
     pub note: String,
 }
 
+const COMPILE_NOTE: &str = "Theoretical chars/min assumes continuous execution without thinking pauses or errors. Coverage and beats are measured on held-out public-domain fiction; FrequencyWords is conversational subtitles. Not a human-speed or learning claim.";
+
 /// Build the three compared policies. Every bundle must pass the independent
 /// checker; a failed bundle is returned as an error, not silently dropped.
 pub fn compile(
@@ -58,45 +60,8 @@ pub fn compile(
 ) -> Result<(CompilationReport, Vec<DictionaryBundle>)> {
     let corpus = Corpus::load(root)?;
     let manifest_hash = corpus.manifest_hash()?;
-    let literal = literal_only_lexicon("universal-literal-v1")?;
-    let literal_metrics = evaluate(
-        &literal,
-        &corpus.train_docs(),
-        &corpus.heldout_docs(),
-        bpm,
-        3,
-        2000,
-    )?;
-    let mut bundles = Vec::new();
-    let mut rows = Vec::new();
-    let mut checks = Vec::new();
-    for policy in [Policy::Frequency, Policy::Benefit, Policy::TransitionAware] {
-        let b = DictionaryBundle::build(&corpus, policy, seed, iterations, bpm)?;
-        let r = verify_bundle(&b);
-        if !r.valid {
-            return Err(Error::Validation(format!(
-                "bundle {} failed independent checker: {:?}",
-                b.bundle_id, r.violations
-            )));
-        }
-        let s = b.summary();
-        rows.push(ComparisonRow {
-            policy: s.policy.clone(),
-            bundle_id: s.bundle_id.clone(),
-            hash: s.hash.clone(),
-            entries: s.entries,
-            words: s.words,
-            coverage: s.heldout_coverage,
-            cells_per_word: s.heldout_cells_per_word,
-            payload_reduction_pct: s.heldout_payload_reduction_pct,
-            chars_per_min_theoretical: s.heldout_chars_per_min_theoretical,
-            transition_cost_before: s.transition_cost_before,
-            transition_cost_after: s.transition_cost_after,
-            valid: r.valid,
-        });
-        checks.push(r);
-        bundles.push(b);
-    }
+    let literal_baseline = literal_baseline(&corpus, bpm)?;
+    let (rows, checks, bundles) = run_policies(&corpus, seed, iterations, bpm)?;
     let report = CompilationReport {
         schema_version: 1,
         seed,
@@ -105,12 +70,68 @@ pub fn compile(
         manifest_hash,
         train_documents: corpus.manifest.train_documents.clone(),
         heldout_documents: corpus.manifest.heldout_documents.clone(),
-        literal_baseline: literal_metrics.aggregate_heldout.clone(),
+        literal_baseline,
         rows,
         checks,
-        note: "Theoretical chars/min assumes continuous execution without thinking pauses or errors. Coverage and beats are measured on held-out public-domain fiction; FrequencyWords is conversational subtitles. Not a human-speed or learning claim.".into(),
+        note: COMPILE_NOTE.into(),
     };
     Ok((report, bundles))
+}
+
+fn literal_baseline(corpus: &Corpus, bpm: u16) -> Result<benchmark::Aggregate> {
+    let literal = literal_only_lexicon("universal-literal-v1")?;
+    let metrics = evaluate(
+        &literal,
+        &corpus.train_docs(),
+        &corpus.heldout_docs(),
+        bpm,
+        3,
+        2000,
+    )?;
+    Ok(metrics.aggregate_heldout)
+}
+
+fn run_policies(
+    corpus: &Corpus,
+    seed: u64,
+    iterations: usize,
+    bpm: u16,
+) -> Result<(Vec<ComparisonRow>, Vec<CheckReport>, Vec<DictionaryBundle>)> {
+    let mut bundles = Vec::new();
+    let mut rows = Vec::new();
+    let mut checks = Vec::new();
+    for policy in [Policy::Frequency, Policy::Benefit, Policy::TransitionAware] {
+        let b = DictionaryBundle::build(corpus, policy, seed, iterations, bpm)?;
+        let r = verify_bundle(&b);
+        if !r.valid {
+            return Err(Error::Validation(format!(
+                "bundle {} failed independent checker: {:?}",
+                b.bundle_id, r.violations
+            )));
+        }
+        rows.push(comparison_row(&b, &r));
+        checks.push(r);
+        bundles.push(b);
+    }
+    Ok((rows, checks, bundles))
+}
+
+fn comparison_row(b: &DictionaryBundle, r: &CheckReport) -> ComparisonRow {
+    let s = b.summary();
+    ComparisonRow {
+        policy: s.policy.clone(),
+        bundle_id: s.bundle_id.clone(),
+        hash: s.hash.clone(),
+        entries: s.entries,
+        words: s.words,
+        coverage: s.heldout_coverage,
+        cells_per_word: s.heldout_cells_per_word,
+        payload_reduction_pct: s.heldout_payload_reduction_pct,
+        chars_per_min_theoretical: s.heldout_chars_per_min_theoretical,
+        transition_cost_before: s.transition_cost_before,
+        transition_cost_after: s.transition_cost_after,
+        valid: r.valid,
+    }
 }
 
 /// Compile and atomically write report and bundles under `out_dir`.

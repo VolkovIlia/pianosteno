@@ -185,77 +185,17 @@ impl Lexicon {
                 chars.len()
             )));
         }
+        let words: Vec<&str> = rows.iter().map(|r| r.word.as_str()).collect();
         let mut map: BTreeMap<String, String> = BTreeMap::new();
         map.insert("0".into(), " ".into());
-        let words: Vec<&str> = rows.iter().map(|r| r.word.as_str()).collect();
-        for (i, w) in words.iter().take(7).enumerate() {
-            map.insert(((i + 1) as u8).to_string(), (*w).to_owned());
-        }
-        let short: Vec<String> = ['8', '9', 'A', 'B']
-            .iter()
-            .flat_map(|a| HEX.chars().map(move |b| format!("{a}{b}")))
+        insert_base_entries(&mut map, &words);
+        insert_short_codes(&mut map, &words);
+        insert_long_codes(&mut map, &words);
+        insert_base_chars(&mut map, &chars);
+        let entries = map
+            .into_iter()
+            .map(|(code, literal)| reference_entry(code, literal))
             .collect();
-        let mut seq: Vec<String> = PUNCT.iter().map(|c| c.to_string()).collect();
-        seq.extend(words.iter().skip(7).map(|w| (*w).to_owned()));
-        for (k, v) in short.iter().zip(seq.iter()) {
-            map.insert(k.clone(), v.clone());
-        }
-        let used: HashSet<String> = map.values().cloned().collect();
-        let long: Vec<String> = ['C', 'D']
-            .iter()
-            .flat_map(|a| {
-                HEX.chars()
-                    .flat_map(move |b| HEX.chars().map(move |c| format!("{a}{b}{c}")))
-            })
-            .collect();
-        let mut seq2: Vec<String> = Vec::new();
-        for w in &words {
-            if !used.contains(*w) {
-                seq2.push((*w).to_owned());
-            }
-        }
-        for w in &words {
-            seq2.push(format!(" {w}"));
-        }
-        let mut seen = HashSet::new();
-        seq2.retain(|v| seen.insert(v.clone()));
-        for (k, v) in long.iter().zip(seq2.iter()) {
-            map.insert(k.clone(), v.clone());
-        }
-        for (i, c) in chars.iter().enumerate() {
-            map.insert(format!("E{i:02X}"), c.to_string());
-        }
-        let mut entries = Vec::with_capacity(map.len());
-        for (code, literal) in map {
-            let first = code.chars().next().unwrap();
-            let kind = if code == "0" {
-                TokenKind::Space
-            } else if first == 'E' {
-                TokenKind::Literal
-            } else if literal.chars().count() == 1
-                && PUNCT.contains(&literal.chars().next().unwrap())
-            {
-                TokenKind::Punct
-            } else {
-                TokenKind::Word
-            };
-            let level = match first {
-                '0' => 0,
-                '1'..='7' => 1,
-                '8'..='B' => 2,
-                _ => 3,
-            };
-            entries.push(LexiconEntry {
-                outline_id: format!("ref:{code}"),
-                code,
-                literal,
-                kind,
-                level,
-                source_id: "frequency-sample".into(),
-                locked: true,
-                aliases: Vec::new(),
-            });
-        }
         Ok(Lexicon::new("reference-404-v1", "reference.py", entries))
     }
 
@@ -409,36 +349,88 @@ impl Lexicon {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn base_char_table_matches_oracle_size_and_uniqueness() {
-        let c = base_chars();
-        assert!(c.len() <= 256);
-        let set: BTreeSet<char> = c.iter().copied().collect();
-        assert_eq!(set.len(), c.len());
-    }
-
-    #[test]
-    fn frequency_parser_rejects_noise() {
-        let text = "я 100\nне 90\nПлохо 10\nx1 3\nаб-вг 2\n-аб 1\nаб- 1\nаб--вг 1\n";
-        let rows = parse_frequency_tsv(text);
-        assert_eq!(rows.len(), 3);
-        assert_eq!(rows[0].word, "я");
-        assert_eq!(rows[1].word, "не");
-        assert_eq!(rows[2].word, "аб-вг");
-    }
-
-    #[test]
-    fn reference_lexicon_is_prefix_free() {
-        let rows = vec![FrequencyRow {
-            word: "я".into(),
-            count: 1,
-        }];
-        let lex = Lexicon::reference_from_rows(&rows).unwrap();
-        lex.validate().unwrap();
-        assert!(lex.entries.len() > 150);
+/// Codes `1`..`7` are the seven most frequent words.
+fn insert_base_entries(map: &mut BTreeMap<String, String>, words: &[&str]) {
+    for (i, w) in words.iter().take(7).enumerate() {
+        map.insert(((i + 1) as u8).to_string(), (*w).to_owned());
     }
 }
+
+/// Codes `8x`..`Bx` continue with punctuation and the next 64 words.
+fn insert_short_codes(map: &mut BTreeMap<String, String>, words: &[&str]) {
+    let short: Vec<String> = ['8', '9', 'A', 'B']
+        .iter()
+        .flat_map(|a| HEX.chars().map(move |b| format!("{a}{b}")))
+        .collect();
+    let mut seq: Vec<String> = PUNCT.iter().map(|c| c.to_string()).collect();
+    seq.extend(words.iter().skip(7).map(|w| (*w).to_owned()));
+    for (k, v) in short.iter().zip(seq.iter()) {
+        map.insert(k.clone(), v.clone());
+    }
+}
+
+/// Codes `Cxx`/`Dxx` take the remaining words and their space-prefixed forms.
+fn insert_long_codes(map: &mut BTreeMap<String, String>, words: &[&str]) {
+    let used: HashSet<String> = map.values().cloned().collect();
+    let long: Vec<String> = ['C', 'D']
+        .iter()
+        .flat_map(|a| {
+            HEX.chars()
+                .flat_map(move |b| HEX.chars().map(move |c| format!("{a}{b}{c}")))
+        })
+        .collect();
+    let mut seq: Vec<String> = Vec::new();
+    for w in words {
+        if !used.contains(*w) {
+            seq.push((*w).to_owned());
+        }
+    }
+    for w in words {
+        seq.push(format!(" {w}"));
+    }
+    let mut seen = HashSet::new();
+    seq.retain(|v| seen.insert(v.clone()));
+    for (k, v) in long.iter().zip(seq.iter()) {
+        map.insert(k.clone(), v.clone());
+    }
+}
+
+/// Codes `E00`.. hold the base character table in oracle order.
+fn insert_base_chars(map: &mut BTreeMap<String, String>, chars: &[char]) {
+    for (i, c) in chars.iter().enumerate() {
+        map.insert(format!("E{i:02X}"), c.to_string());
+    }
+}
+
+fn reference_entry(code: String, literal: String) -> LexiconEntry {
+    let kind = if code == "0" {
+        TokenKind::Space
+    } else if code.starts_with("E") {
+        TokenKind::Literal
+    } else if literal.chars().count() == 1 && PUNCT.contains(&literal.chars().next().unwrap()) {
+        TokenKind::Punct
+    } else {
+        TokenKind::Word
+    };
+    // ASCII 0x30 is 0; 0x31..=0x37 is 1..7; 0x38..=0x42 is 8..B; the rest is 3.
+    let level = match code.as_bytes()[0] {
+        0x30 => 0,
+        0x31..=0x37 => 1,
+        0x38..=0x42 => 2,
+        _ => 3,
+    };
+    LexiconEntry {
+        outline_id: format!("ref:{code}"),
+        code,
+        literal,
+        kind,
+        level,
+        source_id: "frequency-sample".into(),
+        locked: true,
+        aliases: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+#[path = "lexicon_tests.rs"]
+mod tests;

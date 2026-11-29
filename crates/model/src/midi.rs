@@ -1,12 +1,15 @@
 //! MIDI 1.0 channel-message model and deterministic normalization.
+//! Channel data lengths are checked before indexing; normalized messages are immutable values.
 //!
 //! The normalizer is the only place where `note-on velocity 0` becomes a
 //! note-off. Downstream code therefore never has to special-case it.
 
 use crate::{Error, Micros, Sequence};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 use std::fmt;
+
+mod lifecycle;
+pub use lifecycle::*;
 
 /// MIDI note 0..=127.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -204,53 +207,71 @@ pub fn parse_channel_message(status: u8, data: &[u8]) -> Result<MidiMessage, Err
             data.len()
         )));
     }
-    Ok(match hi {
-        0x80 => MidiMessage::NoteOff {
-            channel,
-            key: Pitch::new(data[0])?,
-            velocity: Velocity::new(data[1])?,
-        },
-        0x90 => {
-            let key = Pitch::new(data[0])?;
-            let velocity = Velocity::new(data[1])?;
-            if velocity.is_silent() {
-                MidiMessage::NoteOff {
-                    channel,
-                    key,
-                    velocity,
-                }
-            } else {
-                MidiMessage::NoteOn {
-                    channel,
-                    key,
-                    velocity,
-                }
-            }
-        }
-        0xB0 => MidiMessage::ControlChange {
-            channel,
-            controller: data[0],
-            value: data[1],
-        },
-        0xC0 => MidiMessage::ProgramChange {
-            channel,
-            program: data[0],
-        },
-        0xD0 => MidiMessage::Other {
+    match hi {
+        0x80 => note_off(channel, data),
+        0x90 => note_on(channel, data),
+        0xB0 => control_change(channel, data),
+        0xC0 => program_change(channel, data),
+        0xD0 => Ok(MidiMessage::Other {
             status,
             data: [data[0], 0],
-        },
-        0xE0 => {
-            let raw = ((data[1] as u16) << 7) | data[0] as u16;
-            MidiMessage::PitchBend {
-                channel,
-                value: raw as i16 - 8192,
-            }
-        }
-        other => MidiMessage::Other {
+        }),
+        0xE0 => pitch_bend(channel, data),
+        other => Ok(MidiMessage::Other {
             status: other | channel.get(),
             data: [data[0], data.get(1).copied().unwrap_or(0)],
-        },
+        }),
+    }
+}
+
+/// Note-off with the wire velocity preserved.
+fn note_off(channel: Channel, data: &[u8]) -> Result<MidiMessage, Error> {
+    Ok(MidiMessage::NoteOff {
+        channel,
+        key: Pitch::new(data[0])?,
+        velocity: Velocity::new(data[1])?,
+    })
+}
+
+/// Note-on; velocity 0 is normalized to note-off here and nowhere else.
+fn note_on(channel: Channel, data: &[u8]) -> Result<MidiMessage, Error> {
+    let key = Pitch::new(data[0])?;
+    let velocity = Velocity::new(data[1])?;
+    Ok(if velocity.is_silent() {
+        MidiMessage::NoteOff {
+            channel,
+            key,
+            velocity,
+        }
+    } else {
+        MidiMessage::NoteOn {
+            channel,
+            key,
+            velocity,
+        }
+    })
+}
+
+fn control_change(channel: Channel, data: &[u8]) -> Result<MidiMessage, Error> {
+    Ok(MidiMessage::ControlChange {
+        channel,
+        controller: data[0],
+        value: data[1],
+    })
+}
+
+fn program_change(channel: Channel, data: &[u8]) -> Result<MidiMessage, Error> {
+    Ok(MidiMessage::ProgramChange {
+        channel,
+        program: data[0],
+    })
+}
+
+fn pitch_bend(channel: Channel, data: &[u8]) -> Result<MidiMessage, Error> {
+    let raw = ((data[1] as u16) << 7) | data[0] as u16;
+    Ok(MidiMessage::PitchBend {
+        channel,
+        value: raw as i16 - 8192,
     })
 }
 
@@ -320,194 +341,6 @@ impl SourceCaps {
     }
 }
 
-/// Per-(source, channel, pitch) physical key lifecycle.
-///
-/// Rules:
-/// * repeated note-on without a release is rejected, never counted twice;
-/// * orphan note-off is reported, never treated as a fresh attack;
-/// * CC120/CC123 clear sounding notes but do not create text.
-#[derive(Debug, Default, Clone)]
-pub struct Lifecycle {
-    down: BTreeMap<(u16, u8, u8), Velocity>,
-    sustain: BTreeMap<u16, bool>,
-    faults: Vec<LifecycleFault>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum LifecycleFault {
-    RepeatedNoteOn { source: u16, channel: u8, key: u8 },
-    OrphanNoteOff { source: u16, channel: u8, key: u8 },
-    AllNotesOff { source: u16, channel: u8 },
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum LifecycleOutcome {
-    /// A new attack that the gesture parser may consume.
-    Attack {
-        source: u16,
-        channel: u8,
-        key: u8,
-        velocity: u8,
-    },
-    /// A release; always forwarded to the timing/score layer.
-    Release { source: u16, channel: u8, key: u8 },
-    /// CC64 sustain changed.
-    Sustain { source: u16, active: bool },
-    /// State was cleared; the caller must start recovery.
-    Reset { fault: LifecycleFault },
-    /// Ignored system/monitor message.
-    Ignored,
-}
-
-impl Lifecycle {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn is_down(&self, source: u16, channel: u8, key: u8) -> bool {
-        self.down.contains_key(&(source, channel, key))
-    }
-
-    pub fn sounding_count(&self) -> usize {
-        self.down.len()
-    }
-
-    pub fn faults(&self) -> &[LifecycleFault] {
-        &self.faults
-    }
-
-    /// Apply a normalized message. The caller passes the event timestamp only
-    /// for ordering; note durations are not inferred here.
-    pub fn apply(&mut self, source: u16, msg: MidiMessage) -> LifecycleOutcome {
-        match msg {
-            MidiMessage::NoteOn {
-                channel,
-                key,
-                velocity,
-            } => {
-                let k = (source, channel.get(), key.get());
-                if self.down.contains_key(&k) {
-                    let fault = LifecycleFault::RepeatedNoteOn {
-                        source,
-                        channel: channel.get(),
-                        key: key.get(),
-                    };
-                    self.faults.push(fault);
-                    return LifecycleOutcome::Reset { fault };
-                }
-                self.down.insert(k, velocity);
-                LifecycleOutcome::Attack {
-                    source,
-                    channel: channel.get(),
-                    key: key.get(),
-                    velocity: velocity.get(),
-                }
-            }
-            MidiMessage::NoteOff { channel, key, .. } => {
-                let k = (source, channel.get(), key.get());
-                if self.down.remove(&k).is_none() {
-                    let fault = LifecycleFault::OrphanNoteOff {
-                        source,
-                        channel: channel.get(),
-                        key: key.get(),
-                    };
-                    self.faults.push(fault);
-                    return LifecycleOutcome::Release {
-                        source,
-                        channel: channel.get(),
-                        key: key.get(),
-                    };
-                }
-                LifecycleOutcome::Release {
-                    source,
-                    channel: channel.get(),
-                    key: key.get(),
-                }
-            }
-            MidiMessage::ControlChange {
-                channel,
-                controller,
-                value,
-            } => match controller {
-                64 => {
-                    self.sustain.insert(source, value >= 64);
-                    LifecycleOutcome::Sustain {
-                        source,
-                        active: value >= 64,
-                    }
-                }
-                120 | 123 => {
-                    self.down
-                        .retain(|(s, c, _), _| !(*s == source && *c == channel.get()));
-                    let fault = LifecycleFault::AllNotesOff {
-                        source,
-                        channel: channel.get(),
-                    };
-                    self.faults.push(fault);
-                    LifecycleOutcome::Reset { fault }
-                }
-                _ => LifecycleOutcome::Ignored,
-            },
-            _ => LifecycleOutcome::Ignored,
-        }
-    }
-
-    /// Clear all held notes for one source, e.g. on focus loss/unplug.
-    pub fn clear_source(&mut self, source: u16) -> Vec<(u8, u8)> {
-        let mut released = Vec::new();
-        let keys: Vec<_> = self
-            .down
-            .keys()
-            .copied()
-            .filter(|(s, _, _)| *s == source)
-            .collect();
-        for (_, ch, key) in keys {
-            self.down.remove(&(source, ch, key));
-            released.push((ch, key));
-        }
-        released
-    }
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn note_on_zero_is_note_off() {
-        let m = parse_channel_message(0x90, &[60, 0]).unwrap();
-        assert!(matches!(m, MidiMessage::NoteOff { key, .. } if key.get() == 60));
-    }
-
-    #[test]
-    fn lifecycle_rejects_repeated_attack() {
-        let mut l = Lifecycle::new();
-        let on = parse_channel_message(0x90, &[60, 80]).unwrap();
-        let off = parse_channel_message(0x80, &[60, 0]).unwrap();
-        assert!(matches!(l.apply(0, on), LifecycleOutcome::Attack { .. }));
-        assert!(matches!(l.apply(0, on), LifecycleOutcome::Reset { .. }));
-        assert_eq!(l.sounding_count(), 1);
-        assert!(matches!(l.apply(0, off), LifecycleOutcome::Release { .. }));
-        assert_eq!(l.sounding_count(), 0);
-        assert!(matches!(l.apply(0, off), LifecycleOutcome::Release { .. }));
-        assert_eq!(l.faults().len(), 2);
-    }
-
-    #[test]
-    fn all_notes_off_clears_channel() {
-        let mut l = Lifecycle::new();
-        l.apply(0, parse_channel_message(0x90, &[60, 80]).unwrap());
-        l.apply(0, parse_channel_message(0x90, &[64, 80]).unwrap());
-        let cc = parse_channel_message(0xB0, &[123, 0]).unwrap();
-        assert!(matches!(l.apply(0, cc), LifecycleOutcome::Reset { .. }));
-        assert_eq!(l.sounding_count(), 0);
-    }
-
-    #[test]
-    fn pitch_names_are_correct() {
-        assert_eq!(Pitch::new(60).unwrap().name(), "C4");
-        assert_eq!(Pitch::new(69).unwrap().name(), "A4");
-        assert_eq!(Pitch::new(21).unwrap().name(), "A0");
-    }
-}
+#[path = "midi_tests.rs"]
+mod tests;

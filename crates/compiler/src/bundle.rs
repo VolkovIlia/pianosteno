@@ -1,15 +1,17 @@
 //! Versioned compiled dictionary bundle and deterministic assembly.
 
-use crate::benchmark::{evaluate, validate_metrics, MetricsReport};
+use crate::benchmark::MetricsReport;
 use crate::corpus::Corpus;
-use crate::dictionary::{self, BuildStats, Policy};
-use pianosteno_carrier::{Carrier, CarrierKind, CarrierVerification, Cell, MutationAudit};
-use pianosteno_engine::{Engine, EngineConfig};
-use pianosteno_fingering::{witness, FingeringCertificate, HandProfile};
-use pianosteno_model::{ContentHash, Error, Phase, Result};
+use crate::dictionary::{BuildStats, Policy};
+use pianosteno_carrier::{CarrierKind, CarrierVerification, Cell, MutationAudit};
+use pianosteno_fingering::FingeringCertificate;
+use pianosteno_model::{ContentHash, Error, Result};
 use pianosteno_stenocode::Lexicon;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+
+#[path = "bundle_build.rs"]
+mod build;
 
 pub const BUNDLE_NOTE: &str = "Symbolic C-major R3 carrier, CC BY-SA data, public-domain held-out fiction. Not a claim of hardware validation or pedagogical efficacy.";
 
@@ -62,86 +64,17 @@ impl DictionaryBundle {
         iterations: usize,
         bpm: u16,
     ) -> Result<Self> {
-        let words = corpus.combined_word_counts();
-        let bigrams = corpus.bigrams();
-        let built = dictionary::build(dictionary::BuildRequest {
-            words: &words,
-            bigrams: &bigrams,
-            policy,
-            seed,
-            version: "v1-production",
-            source_id: "frequencywords+wikisource",
-            iterations,
-        })?;
-        let carrier = Carrier::new(CarrierKind::R3);
-        let carrier_verification = carrier.verify()?;
-        let mutation_audit = carrier.mutation_audit()?;
-        let cells: Vec<CellSnapshot> = carrier
-            .cells()
-            .iter()
-            .flat_map(|row| row.iter().map(CellSnapshot::from_cell))
-            .collect();
-        let engine = Engine::new(
-            EngineConfig::strict(CarrierKind::R3, bpm),
-            built.lexicon.clone(),
-        )?;
-        let mut materialized = Vec::with_capacity(64);
-        for p in 0..4u8 {
-            for d in 0..16u8 {
-                materialized.push(
-                    carrier
-                        .cell(Phase(p), pianosteno_model::Digit::new(d)?)?
-                        .clone(),
-                );
-            }
-        }
-        let score = engine.score_from_cells(&materialized)?;
-        let fingering = witness(&score, &HandProfile::adult_medium())?;
-        let metrics = evaluate(
-            &built.lexicon,
-            &corpus.train_docs(),
-            &corpus.heldout_docs(),
-            bpm,
-            carrier.beats_per_cell(),
-            2000,
-        )?;
-        validate_metrics(&metrics)?;
+        let source = build::build_source(corpus, policy, seed, iterations)?;
+        let cert = build::certify(&source.carrier, &source.built.lexicon, bpm)?;
+        let metrics = build::measure(corpus, &source.built.lexicon, &source.carrier, bpm)?;
         let manifest_hash = corpus.manifest_hash()?;
-        let core = (
-            1u32,
-            "R3-C-major-v1",
-            CarrierKind::R3,
+        build::finalize(build::BundleParts {
             seed,
-            policy.label(),
-            &built.lexicon,
-            &cells,
-            &carrier_verification,
-            &mutation_audit,
-            &fingering,
-            &built.stats,
-            &metrics,
-            manifest_hash,
-            BUNDLE_NOTE,
-        );
-        let hash = pianosteno_model::canonical_json_hash(&core)?;
-        let bundle_id = format!("{}-{}", policy.label(), &hash.to_hex()[..12]);
-        Ok(DictionaryBundle {
-            schema_version: 1,
-            bundle_id,
-            profile_id: "R3-C-major-v1".into(),
-            carrier: CarrierKind::R3,
-            seed,
-            policy: policy.label().into(),
-            lexicon: built.lexicon,
-            cells,
-            carrier_verification,
-            mutation_audit,
-            fingering,
-            stats: built.stats,
+            policy,
+            built: source.built,
+            cert,
             metrics,
             manifest_hash,
-            note: BUNDLE_NOTE.into(),
-            hash,
         })
     }
 
@@ -251,79 +184,5 @@ pub struct BundleSummary {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::corpus::{Document, Manifest};
-    use pianosteno_stenocode::FrequencyRow;
-    use std::collections::BTreeMap;
-
-    fn tiny_corpus() -> Corpus {
-        let manifest = Manifest {
-            schema_version: 1,
-            sources: vec![],
-            frequency_file: String::new(),
-            text_manifest: String::new(),
-            train_documents: vec!["t1".into()],
-            heldout_documents: vec!["h1".into()],
-            note: "test".into(),
-        };
-        let mut docs = BTreeMap::new();
-        for (id, text) in [
-            ("t1", "я не знаю что это привет мир"),
-            ("h1", "привет мир я знаю"),
-        ] {
-            docs.insert(
-                id.into(),
-                Document {
-                    id: id.into(),
-                    title: id.into(),
-                    text: text.into(),
-                    source_id: "test".into(),
-                    sha256: String::new(),
-                },
-            );
-        }
-        let freq = vec![
-            FrequencyRow {
-                word: "я".into(),
-                count: 10,
-            },
-            FrequencyRow {
-                word: "не".into(),
-                count: 9,
-            },
-            FrequencyRow {
-                word: "знаю".into(),
-                count: 8,
-            },
-        ];
-        Corpus::from_parts(manifest, freq, docs).unwrap()
-    }
-
-    #[test]
-    fn bundle_is_deterministic_and_hashed() {
-        let c = tiny_corpus();
-        let a = DictionaryBundle::build(&c, Policy::Benefit, 42, 0, 72).unwrap();
-        let b = DictionaryBundle::build(&c, Policy::Benefit, 42, 0, 72).unwrap();
-        assert_eq!(a.hash, b.hash);
-        a.validate_hash().unwrap();
-        let bytes = serde_json::to_vec(&a).unwrap();
-        let back: DictionaryBundle = serde_json::from_slice(&bytes).unwrap();
-        assert_eq!(a.schema_version, back.schema_version);
-        assert_eq!(a.profile_id, back.profile_id);
-        assert_eq!(a.carrier, back.carrier);
-        assert_eq!(a.seed, back.seed);
-        assert_eq!(a.policy, back.policy);
-        assert_eq!(a.lexicon, back.lexicon);
-        assert_eq!(a.cells, back.cells);
-        assert_eq!(a.mutation_audit, back.mutation_audit);
-        // Exact f64 equality after JSON round-trip is not guaranteed at the
-        // last ulp; the canonical hash rounds measured floats to 1e-6.
-        assert_eq!(a.manifest_hash, back.manifest_hash);
-        assert_eq!(a.note, back.note);
-        assert_eq!(a.hash, back.hash);
-        back.validate_hash().unwrap();
-        assert!(!a.fingering.steps.is_empty());
-        assert!(a.mutation_audit.undetected_single_note_slot_shifts == 0);
-    }
-}
+#[path = "bundle_tests.rs"]
+mod tests;

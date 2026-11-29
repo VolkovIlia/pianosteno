@@ -89,98 +89,121 @@ impl Document {
         let before = self.text.clone();
         let before_len = before.len();
         let before_hash = hash(&before);
-        let mut inverse: Option<Inverse> = None;
-        match &action {
-            Action::InsertLiteral { text, .. } => {
-                if text.is_empty() {
-                    return Err(Error::Validation("empty literal insertion".into()));
-                }
-                let mut insert = text.clone();
-                if self.cap_next {
-                    insert = uppercase_first(&insert);
-                    self.cap_next = false;
-                }
-                self.text.push_str(&insert);
-                inverse = Some(Inverse::RemoveEnd {
-                    bytes: self.text.len() - before_len,
-                });
-            }
+        let inverse = self.apply_action(&action, before_len)?;
+        if matches!(action, Action::SetDocument { .. }) {
+            return Ok(());
+        }
+        if let Some(inv) = inverse {
+            self.undo.push(inv);
+        }
+        self.revision += 1;
+        let after_hash = hash(&self.text);
+        self.journal.push(JournalEntry {
+            revision: self.revision,
+            action,
+            text_before_len: before_len,
+            text_after_len: self.text.len(),
+            before_hash,
+            after_hash,
+        });
+        Ok(())
+    }
+
+    fn apply_action(&mut self, action: &Action, before_len: usize) -> Result<Option<Inverse>> {
+        match action {
+            Action::InsertLiteral { text, .. } => self.insert_literal(text, before_len),
             Action::SetDocument { text } => {
-                self.text = text.clone();
-                self.undo.clear();
+                self.set_document(text);
+                Ok(None)
             }
             Action::UndoToken => {
-                let inv = self
-                    .undo
-                    .pop()
-                    .ok_or_else(|| Error::Validation("nothing to undo".into()))?;
-                match inv.clone() {
-                    Inverse::RemoveEnd { bytes } => {
-                        if bytes > self.text.len() {
-                            self.undo.push(inv);
-                            return Err(Error::State("undo range exceeds document".into()));
-                        }
-                        self.text.truncate(self.text.len() - bytes);
-                    }
-                    Inverse::RestoreEnd { text } => {
-                        if !self.text.is_empty() {
-                            self.undo.push(inv);
-                            return Err(Error::State(
-                                "grapheme undo is only positional at the end".into(),
-                            ));
-                        }
-                        self.text = text;
-                    }
-                }
-                // Undo is itself not re-undoable in this MVP; a new insertion
-                // clears the inverse we would need.
+                self.undo_token()?;
+                Ok(None)
             }
-            Action::DeleteGrapheme => {
-                let Some((start, g)) = last_grapheme(&self.text) else {
-                    return Err(Error::Validation("no grapheme to delete".into()));
-                };
-                let removed = g.to_owned();
-                self.text.truncate(start);
-                inverse = Some(Inverse::RestoreEnd { text: removed });
-            }
-            Action::Finish => {}
+            Action::DeleteGrapheme => self.delete_grapheme(),
+            Action::FinishParagraph { newline } => self.finish_paragraph(*newline),
             Action::CapNext => {
                 self.cap_next = true;
+                Ok(None)
             }
             Action::SetMode { mode } => {
                 self.mode = *mode;
+                Ok(None)
             }
             Action::ToggleLiteralMode => {
                 self.literal_mode = !self.literal_mode;
+                Ok(None)
             }
-            Action::CancelPrefix => {}
-            Action::FinishParagraph { newline } => {
-                if *newline == NewlineKind::Lf {
-                    self.text.push('\n');
-                } else {
-                    self.text.push_str("\r\n");
+            Action::Finish | Action::CancelPrefix => Ok(None),
+        }
+    }
+
+    fn insert_literal(&mut self, text: &str, before_len: usize) -> Result<Option<Inverse>> {
+        if text.is_empty() {
+            return Err(Error::Validation("empty literal insertion".into()));
+        }
+        let mut insert = text.to_owned();
+        if self.cap_next {
+            insert = uppercase_first(&insert);
+            self.cap_next = false;
+        }
+        self.text.push_str(&insert);
+        Ok(Some(Inverse::RemoveEnd {
+            bytes: self.text.len() - before_len,
+        }))
+    }
+
+    fn set_document(&mut self, text: &str) {
+        self.text = text.to_owned();
+        self.undo.clear();
+    }
+
+    fn undo_token(&mut self) -> Result<()> {
+        let inv = self
+            .undo
+            .pop()
+            .ok_or_else(|| Error::Validation("nothing to undo".into()))?;
+        match inv.clone() {
+            Inverse::RemoveEnd { bytes } => {
+                if bytes > self.text.len() {
+                    self.undo.push(inv);
+                    return Err(Error::State("undo range exceeds document".into()));
                 }
-                inverse = Some(Inverse::RemoveEnd {
-                    bytes: newline.as_str().len(),
-                });
+                self.text.truncate(self.text.len() - bytes);
+            }
+            Inverse::RestoreEnd { text } => {
+                if !self.text.is_empty() {
+                    self.undo.push(inv);
+                    return Err(Error::State(
+                        "grapheme undo is only positional at the end".into(),
+                    ));
+                }
+                self.text = text;
             }
         }
-        if !matches!(action, Action::SetDocument { .. }) {
-            if let Some(inv) = inverse {
-                self.undo.push(inv);
-            }
-            self.revision += 1;
-            let after_hash = hash(&self.text);
-            self.journal.push(JournalEntry {
-                revision: self.revision,
-                action,
-                text_before_len: before_len,
-                text_after_len: self.text.len(),
-                before_hash,
-                after_hash,
-            });
-        }
+        // Undo is itself not re-undoable in this MVP; a new insertion
+        // clears the inverse we would need.
         Ok(())
+    }
+
+    fn delete_grapheme(&mut self) -> Result<Option<Inverse>> {
+        let Some((start, g)) = last_grapheme(&self.text) else {
+            return Err(Error::Validation("no grapheme to delete".into()));
+        };
+        let removed = g.to_owned();
+        self.text.truncate(start);
+        Ok(Some(Inverse::RestoreEnd { text: removed }))
+    }
+
+    fn finish_paragraph(&mut self, newline: NewlineKind) -> Result<Option<Inverse>> {
+        if newline == NewlineKind::Lf {
+            self.text.push('\n');
+        } else {
+            self.text.push_str("\r\n");
+        }
+        Ok(Some(Inverse::RemoveEnd {
+            bytes: newline.as_str().len(),
+        }))
     }
 
     /// Append text outside the semantic journal (UI keyboard or clipboard).
@@ -248,62 +271,4 @@ pub fn kind_for_code(code: &str) -> TokenKind {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn exact_unicode_is_not_normalized() {
-        let mut d = Document::new();
-        d.apply(Action::insert_literal(
-            "Е ё Е\u{0308} \r\n",
-            TokenKind::Literal,
-        ))
-        .unwrap();
-        assert_eq!(d.text(), "Е ё Е\u{0308} \r\n");
-    }
-
-    #[test]
-    fn undo_removes_a_whole_token() {
-        let mut d = Document::new();
-        d.apply(Action::insert_literal("привет", TokenKind::Word))
-            .unwrap();
-        d.apply(Action::insert_literal(" ", TokenKind::Space))
-            .unwrap();
-        d.apply(Action::UndoToken).unwrap();
-        assert_eq!(d.text(), "привет");
-        d.apply(Action::UndoToken).unwrap();
-        assert_eq!(d.text(), "");
-    }
-
-    #[test]
-    fn grapheme_delete_removes_whole_cluster() {
-        let mut d = Document::new();
-        d.apply(Action::insert_literal("a\u{0301}b", TokenKind::Literal))
-            .unwrap();
-        d.apply(Action::DeleteGrapheme).unwrap();
-        assert_eq!(d.text(), "a\u{0301}");
-        d.apply(Action::DeleteGrapheme).unwrap();
-        assert_eq!(d.text(), "");
-    }
-
-    #[test]
-    fn cap_next_is_explicit_and_one_shot() {
-        let mut d = Document::new();
-        d.apply(Action::CapNext).unwrap();
-        d.apply(Action::insert_literal("привет", TokenKind::Word))
-            .unwrap();
-        d.apply(Action::insert_literal(" мир", TokenKind::Word))
-            .unwrap();
-        assert_eq!(d.text(), "Привет мир");
-    }
-
-    #[test]
-    fn paragraph_is_exact_bytes() {
-        let mut d = Document::new();
-        d.apply(Action::FinishParagraph {
-            newline: NewlineKind::CrLf,
-        })
-        .unwrap();
-        assert_eq!(d.text(), "\r\n");
-    }
-}
+mod tests;

@@ -56,8 +56,10 @@ pub enum Error {
 }
 
 impl Error {
+    /// Stable machine-readable code used by logs and protocol errors.
     pub fn code(&self) -> &'static str {
         match self {
+            // Range and value failures.
             Error::InvalidPitch(_) => "E_PITCH",
             Error::InvalidChannel(_) => "E_CHANNEL",
             Error::InvalidVelocity(_) => "E_VELOCITY",
@@ -66,6 +68,13 @@ impl Error {
             Error::InvalidHash(_) => "E_HASH",
             Error::InvalidScalar(_) => "E_SCALAR",
             Error::InvalidUtf8(_) => "E_UTF8",
+            other => other.layer_code(),
+        }
+    }
+
+    /// Codes for failures raised by a pipeline layer.
+    fn layer_code(&self) -> &'static str {
+        match self {
             Error::Midi(_) => "E_MIDI",
             Error::MidiParse(_) => "E_MIDI_PARSE",
             Error::Codec(_) => "E_CODEC",
@@ -74,6 +83,13 @@ impl Error {
             Error::State(_) => "E_STATE",
             Error::Profile(_) => "E_PROFILE",
             Error::Lexicon(_) => "E_LEXICON",
+            other => other.boundary_code(),
+        }
+    }
+
+    /// Codes for failures raised at a storage or system boundary.
+    fn boundary_code(&self) -> &'static str {
+        match self {
             Error::Validation(_) => "E_VALIDATION",
             Error::Replay(_) => "E_REPLAY",
             Error::Storage(_) => "E_STORAGE",
@@ -82,6 +98,7 @@ impl Error {
             Error::Io(_) => "E_IO",
             Error::Json(_) => "E_JSON",
             Error::Serialization(_) => "E_SERIALIZATION",
+            _ => unreachable!("every Error variant has a code"),
         }
     }
 }

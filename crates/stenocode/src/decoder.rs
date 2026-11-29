@@ -148,9 +148,30 @@ impl<'a> Decoder<'a> {
         if self.buffer.is_empty() {
             return Ok(None);
         }
+        let Some(total) = self.token_len()? else {
+            return Ok(None);
+        };
+        if self.buffer.len() < total {
+            return Ok(None);
+        }
+        if self.buffer.starts_with("F0") {
+            return self.parse_end(total);
+        }
+        if self.buffer.starts_with("F1") {
+            return self.parse_literal(total);
+        }
+        if total == 2 && self.buffer.starts_with("F") {
+            return self.parse_control();
+        }
+        self.parse_dictionary(total)
+    }
+
+    /// Fixed token length for the buffered prefix, or `None` while the second
+    /// digit of an `F` token is still missing.
+    fn token_len(&self) -> Result<Option<usize>> {
         let bytes = self.buffer.as_bytes();
         let first = bytes[0] as char;
-        let mut total = match first {
+        let total = match first {
             '0'..='7' => 1,
             '8'..='B' => 2,
             'C'..='E' => 3,
@@ -189,72 +210,77 @@ impl<'a> Decoder<'a> {
             }
             _ => return Err(Error::Codec(format!("invalid hex digit {first:?}"))),
         };
+        Ok(Some(total))
+    }
+
+    /// F0 closes the stream after its phase bridge.
+    fn parse_end(&mut self, total: usize) -> Result<Option<DecodeEvent>> {
+        if self.buffer[2..total].bytes().any(|b| b != 0x30) {
+            return Err(Error::Codec("nonzero cadence bridge after F0".into()));
+        }
+        self.buffer.drain(..total);
+        self.finished = true;
+        Ok(Some(DecodeEvent::End))
+    }
+
+    /// F1 carries one Unicode scalar as six hex digits.
+    fn parse_literal(&mut self, mut total: usize) -> Result<Option<DecodeEvent>> {
+        let token: String = self.buffer[..8].to_string();
+        let scalar = u32::from_str_radix(&token[2..8], 16)
+            .map_err(|e| Error::Codec(format!("bad scalar payload: {e}")))?;
+        let ch = char::from_u32(scalar).ok_or(Error::InvalidScalar(scalar))?;
+        let pad = if CADENCE.contains(ch) {
+            close_padding(((self.phase as usize + 8) % 4) as u8)
+        } else {
+            0
+        };
+        total += pad;
         if self.buffer.len() < total {
             return Ok(None);
         }
+        if self.buffer.as_bytes()[8..total].iter().any(|b| *b != 0x30) {
+            return Err(Error::Codec("nonzero cadence bridge after F1".into()));
+        }
+        self.buffer.drain(..total);
+        self.phase = ((self.phase as usize + total) % 4) as u8;
+        Ok(Some(DecodeEvent::Text {
+            text: ch.to_string(),
+            code: token,
+            phase_after: self.phase,
+            cadence_bridge: pad,
+        }))
+    }
+
+    /// F2..F7 are two-digit protocol controls.
+    fn parse_control(&mut self) -> Result<Option<DecodeEvent>> {
+        let token: String = self.buffer[..2].to_string();
+        let action = match token.as_str() {
+            "F2" => Action::UndoToken,
+            "F3" => Action::DeleteGrapheme,
+            "F4" => Action::CancelPrefix,
+            "F5" => Action::CapNext,
+            "F6" => {
+                self.literal_mode = !self.literal_mode;
+                Action::ToggleLiteralMode
+            }
+            "F7" => Action::FinishParagraph {
+                newline: NewlineKind::Lf,
+            },
+            other => return Err(Error::Codec(format!("unknown control {other}"))),
+        };
+        self.buffer.drain(..2);
+        self.phase = ((self.phase as usize + 2) % 4) as u8;
+        Ok(Some(DecodeEvent::Action {
+            action,
+            code: token,
+            phase_after: self.phase,
+        }))
+    }
+
+    /// Dictionary tokens resolve through the lexicon and may need a cadence
+    /// bridge before the next token starts.
+    fn parse_dictionary(&mut self, mut total: usize) -> Result<Option<DecodeEvent>> {
         let token: String = self.buffer[..total].to_string();
-        let first_two = &token[..2.min(token.len())];
-
-        if first_two == "F0" {
-            if token.chars().skip(2).any(|c| c != '0') {
-                return Err(Error::Codec("nonzero cadence bridge after F0".into()));
-            }
-            self.buffer.drain(..total);
-            self.finished = true;
-            return Ok(Some(DecodeEvent::End));
-        }
-
-        if first_two == "F1" {
-            let scalar = u32::from_str_radix(&token[2..8], 16)
-                .map_err(|e| Error::Codec(format!("bad scalar payload: {e}")))?;
-            let ch = char::from_u32(scalar).ok_or(Error::InvalidScalar(scalar))?;
-            let literal = ch.to_string();
-            let pad = if CADENCE.contains(ch) {
-                close_padding(((self.phase as usize + 8) % 4) as u8)
-            } else {
-                0
-            };
-            total += pad;
-            if self.buffer.len() < total {
-                return Ok(None);
-            }
-            if self.buffer.as_bytes()[8..total].iter().any(|b| *b != b'0') {
-                return Err(Error::Codec("nonzero cadence bridge after F1".into()));
-            }
-            self.buffer.drain(..total);
-            self.phase = ((self.phase as usize + total) % 4) as u8;
-            return Ok(Some(DecodeEvent::Text {
-                text: literal,
-                code: token,
-                phase_after: self.phase,
-                cadence_bridge: pad,
-            }));
-        }
-
-        if token.len() == 2 && token.starts_with('F') {
-            let action = match first_two {
-                "F2" => Action::UndoToken,
-                "F3" => Action::DeleteGrapheme,
-                "F4" => Action::CancelPrefix,
-                "F5" => Action::CapNext,
-                "F6" => {
-                    self.literal_mode = !self.literal_mode;
-                    Action::ToggleLiteralMode
-                }
-                "F7" => Action::FinishParagraph {
-                    newline: NewlineKind::Lf,
-                },
-                other => return Err(Error::Codec(format!("unknown control {other}"))),
-            };
-            self.buffer.drain(..2);
-            self.phase = ((self.phase as usize + 2) % 4) as u8;
-            return Ok(Some(DecodeEvent::Action {
-                action,
-                code: token,
-                phase_after: self.phase,
-            }));
-        }
-
         let entry = self
             .codec
             .get()
@@ -272,7 +298,7 @@ impl<'a> Decoder<'a> {
         }
         if self.buffer.as_bytes()[token.len()..total]
             .iter()
-            .any(|b| *b != b'0')
+            .any(|b| *b != 0x30)
         {
             return Err(Error::Codec("nonzero cadence bridge".into()));
         }
@@ -338,87 +364,5 @@ pub fn entry_mode_default() -> EntryMode {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::codec::Codec;
-    use crate::lexicon::{parse_frequency_tsv, Lexicon};
-
-    fn codec() -> Codec {
-        let rows =
-            parse_frequency_tsv("я 10\nне 9\nчто 8\nв 7\nи 6\nты 5\nэто 4\nна 3\nс 2\nон 1\n");
-        Codec::new(Lexicon::reference_from_rows(&rows).unwrap()).unwrap()
-    }
-
-    #[test]
-    fn incremental_token_waits_for_all_digits() {
-        let c = codec();
-        let mut d = Decoder::new_borrowed(&c, DecodeMode::Reference);
-        assert!(d.push('8').unwrap().is_empty());
-        assert!(d.push('0').unwrap().is_empty()); // punctuation still needs bridge (phase 2)
-        assert!(d.push('0').unwrap().is_empty());
-        let ev = d.push('0').unwrap();
-        assert_eq!(ev.len(), 1);
-        assert!(matches!(&ev[0], DecodeEvent::Text { text, .. } if text == "."));
-    }
-
-    #[test]
-    fn f1_waits_for_full_scalar() {
-        let c = codec();
-        let mut d = Decoder::new_borrowed(&c, DecodeMode::Reference);
-        let mut evs = Vec::new();
-        for ch in "F101F600".chars() {
-            evs.extend(d.push(ch).unwrap());
-        }
-        assert_eq!(evs.len(), 1);
-        assert!(matches!(&evs[0], DecodeEvent::Text { text, .. } if text == "😀"));
-        evs.extend(d.push('F').unwrap());
-        evs.extend(d.push('0').unwrap());
-        evs.extend(d.push('0').unwrap());
-        evs.extend(d.push('0').unwrap());
-        assert!(d.is_finished());
-    }
-
-    #[test]
-    fn controls_only_in_v1() {
-        let c = codec();
-        let mut d = Decoder::new_borrowed(&c, DecodeMode::Reference);
-        assert!(d.push('F').and_then(|_| d.push('2')).is_err());
-        let mut d = Decoder::new_borrowed(&c, DecodeMode::V1);
-        let evs = d.push('F').unwrap();
-        assert!(evs.is_empty());
-        let evs = d.push('2').unwrap();
-        assert!(matches!(
-            &evs[0],
-            DecodeEvent::Action {
-                action: Action::UndoToken,
-                ..
-            }
-        ));
-    }
-
-    #[test]
-    fn nonzero_bridge_rejected() {
-        let c = codec();
-        // One space token leaves phase=1. F1 "." then requires three zero
-        // bridge digits; feed three ones instead.
-        let mut d = Decoder::new_borrowed(&c, DecodeMode::Reference);
-        let mut result = Ok(Vec::new());
-        for ch in "0F100002E111".chars() {
-            result = d.push(ch);
-        }
-        assert!(result.is_err());
-    }
-
-    #[test]
-    fn scalar_cadence_bridge_is_consumed() {
-        let c = codec();
-        let mut d = Decoder::new_borrowed(&c, DecodeMode::Reference);
-        let mut evs = Vec::new();
-        for ch in "0F100002E000".chars() {
-            evs.extend(d.push(ch).unwrap());
-        }
-        assert!(
-            matches!(&evs[1], DecodeEvent::Text { text, cadence_bridge: 3, .. } if text == ".")
-        );
-    }
-}
+#[path = "decoder_tests.rs"]
+mod tests;

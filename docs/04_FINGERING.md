@@ -1,0 +1,30 @@
+# 04 — Биомеханика, аппликатура и физическая выполнимость
+
+## 1. Что реально наблюдаем
+
+FP-10 даёт pitch, note-on velocity, note-off, время, доступные pedal/CC events. Не даёт finger ID, wrist, мышечное усилие, силу нажатия в ньютон, качество прикосновения к клавише. Velocity — сигнал инструмента, не датчик напряжения или абсолютной силы. Система **предлагает** сертифицированную аппликатуру и проверяет, что её музыкальные последствия наблюдаемы; не утверждает, что пользователь применил её. Камера (post-MVP, opt-in local) может оценивать пальцы/позу с confidence, окклюзиями, calibration и unknown; не является заменой педагога и не измеряет мышечное напряжение. Не поощрять игру через боль.
+
+## 2. Состояние руки
+
+Для руки h: `F_h=(wrist_xy, rotation_class, position_class, occupied_fingers, contact_pitches, release_schedule, previous_fingers, fatigue_bucket)` в конечном консервативном представлении. Клавиши имеют физические координаты `key_center(p)=(x_mm,y_mm,z_mm)` (геометрия white/black rows, а не только разность semitones; измерить/калибровать инструмент). Данные кисти: комфортный reach `D^min_h(i,j,row_i,row_j)`, `D^max`, диапазон wrist/rotation, max movement speed/acceleration envelope, allowed crossing templates, comfortable repetitions. Не выводить параметры из пола/роста пользователя; calibration добровольная, default conservative small hand. Все параметры `estimated` / `observed` / `teacher_verified`.
+
+Для одновременного множества нот `P_h(t)` выбрать инъективное назначение `f: P_h→{1..5}`. В простой позиции monotone finger order R increasing / L decreasing по x, без crossing, ≤5 distinct notes; black-key thumb допустим только в специально проверенном pattern. Для каждой пары assigned contacts: `Dmin≤dist(key_i,key_j)≤Dmax`. Нельзя удерживать клавишу и одновременно тем же пальцем брать другую; исключение finger substitution только отдельным переходом с release timing. Не считать педаль физически занятой рукой: sustain продлевает звук, а не удержание пальца. Раздельно key-down и sounding set. Перекрёст рук и hand exchange запрещены в MVP, только отдельные разрешённые templates впоследствии.
+
+## 3. Переход и модель стоимости
+
+Дискретные события t0..tn. Candidate nodes — `F_L,F_R` плюс assignments в момент; ребро допустимо, если нет conflicts and travel lower bound <= available time, including lift/release. Консервативный bound `Tmin ≥ max_i distance_i / v_i` плюс проверяемый acceleration bound и время смены позиции; используется только откалиброванная модель. `Δt` — не интервал note-on, если палец удержан дольше: start after release. При смене пальца на ту же клавишу — separate legal template. Объединить left/right trajectories с hand separation по x/y и запретом пересечения wrist envelope. Перевести timing в tempo ceiling `bpm_max = min_e allowed_beats(e)*60000 / Tmin_e_ms`; округлить вниз, показывать comfort margin. Нельзя повышать темп только из-за успешного декодирования.
+
+Стоимость мягкая: `E = Σ (stretch_penalty + finger_weakness_load + wrist_shift + uncomfortable_black_key_use + crossing_cost + repeated_note_cost + articulation_violation + fatigue_cost)` с индивидуальными весами. Hard reach/occupancy/temporal feasibility никогда не становится штрафом. Нормировать по калибровке; предпочтительно K-best paths (не единственная «правильная» аппликатура). DP/Viterbi: `V_t(f)=min_{f'} V_{t−1}(f')+cost(f',f)` с переходами, недопустимые ребра отсутствуют; chord simultaneous assignments генерировать backtracking с ранним pruning. Worst-case O(T·S²) для finite nodes, хранить top-K backpointers; выполнять offline, bounds в compiler. Для обучения повторять стандартные scale finger patterns при равной стоимости; новые fingering alternatives только экспертно валидированные. HMM/данные PIG могут быть prior, но не обеспечивают physical safety. Parncutt 1997 + Jacobs 2001 + Nakamura et al. 2020 — референсы, не таблицы универсальных физиологических пределов.
+
+## 4. Calibration UI
+
+1. Выбор инструмента, ключей/транспозиции, beginner profile. Ввод только комфортного диапазона, никакого forced max stretching.
+2. Простые 5-finger patterns в RH/LH по очереди, chord triad in comfortable register, медленная гамма. Пользователь/педагог подтверждает удобство и предлагает меньший span. Стандартные 1..5 на экране. MIDI оценивает правильность pitch, rhythm, spread; finger correctness `unknown` без внешнего наблюдения.
+3. Увеличение сложности только по consensus skill criterion; discomfort → stop/reduce tempo/reduce span; не повышать нагрузку автоматически при боли/усталости. Все профили содержат safe default, skill cap, `calibration_version`; изменение размеров запускает compile viability before activation. Если нет полного достижимого кодека, fallback one-hand/small span profile с той же семантикой или отказ с ясной причиной, не нарушать ограничения.
+4. Видеорежим: local on-device pose, key-plane homography, timestamp alignment с MIDI, occlusion/uncertainty threshold; не хранить кадры по умолчанию, не определять медицинские состояния. Только если confidence подтверждена, отдельная метрика finger-match. User consent и выключение камеры не ломают основной input.
+
+## 5. Приёмка
+
+- Adversarial: 6 нот одной рукой, chord beyond calibrated reach, occupied finger collision, невозможный transition при высоком tempo, непредусмотренный crossing, pedal/key confusion, black-key layout after transposition. Все отвергаются или безопасно меняют profile.
+- Граф fingering certificate для каждого outline включает вход/выход, assignments, tempo bound, модель/калибровку, evidence. Если hidden hand position влияет на следующую musical code, оно не может быть частью decoder state без наблюдения: фиксированный hand entry/exit template или conservative union.
+- R3/P2 имеют только ограниченные reach/max leaps и предложенные finger map; это не кинематическое доказательство. Не называть эту демонстрацию проверкой суставов. В full MVP необходима independent review минимум 2 преподавателей и реальный FP-10, testing разных размеров рук/уровней; несогласие приводит к маркировке альтернативы или более узкому safe profile.

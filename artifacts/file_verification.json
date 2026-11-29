@@ -1,0 +1,5 @@
+{
+  "smf_header_checks": 5,
+  "musicxml_measures_checked": 12,
+  "independent_mido": "NOT_RUN (optional dependency not installed)"
+}

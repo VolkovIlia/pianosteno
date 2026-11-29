@@ -1,0 +1,52 @@
+[
+  {
+    "file": "data/texts/dostoevsky_ch1.txt",
+    "title": "Преступление и наказание (Достоевский)/Часть I/Глава I",
+    "url": "https://ru.wikisource.org/w/api.php?action=parse&page=%D0%9F%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5+%D0%B8+%D0%BD%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D0%B5+%28%D0%94%D0%BE%D1%81%D1%82%D0%BE%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9%29%2F%D0%A7%D0%B0%D1%81%D1%82%D1%8C+I%2F%D0%93%D0%BB%D0%B0%D0%B2%D0%B0+I&prop=text&format=json&formatversion=2&disableeditsection=1",
+    "sha256": "54e55bce4a507c687b36d0e2885108b41e555d671c2f8eb26524b3a9fc8a92f1",
+    "chars": 16411,
+    "license": "PD-old (author died 1881)",
+    "source": "ru.wikisource.org",
+    "retrieved_at": "2026-11-29"
+  },
+  {
+    "file": "data/texts/dostoevsky_ch2.txt",
+    "title": "Преступление и наказание (Достоевский)/Часть I/Глава II",
+    "url": "https://ru.wikisource.org/w/api.php?action=parse&page=%D0%9F%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5+%D0%B8+%D0%BD%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D0%B5+%28%D0%94%D0%BE%D1%81%D1%82%D0%BE%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9%29%2F%D0%A7%D0%B0%D1%81%D1%82%D1%8C+I%2F%D0%93%D0%BB%D0%B0%D0%B2%D0%B0+II&prop=text&format=json&formatversion=2&disableeditsection=1",
+    "sha256": "0f82f62df076cd12c43e94b580cde3c61d97b634e417e4ffc533f21adb7b79a4",
+    "chars": 34968,
+    "license": "PD-old (author died 1881)",
+    "source": "ru.wikisource.org",
+    "retrieved_at": "2026-11-29"
+  },
+  {
+    "file": "data/texts/dostoevsky_ch3.txt",
+    "title": "Преступление и наказание (Достоевский)/Часть II/Глава I",
+    "url": "https://ru.wikisource.org/w/api.php?action=parse&page=%D0%9F%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5+%D0%B8+%D0%BD%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D0%B5+%28%D0%94%D0%BE%D1%81%D1%82%D0%BE%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9%29%2F%D0%A7%D0%B0%D1%81%D1%82%D1%8C+II%2F%D0%93%D0%BB%D0%B0%D0%B2%D0%B0+I&prop=text&format=json&formatversion=2&disableeditsection=1",
+    "sha256": "2d581a1232498e6efa55f6156939bb257fe35754c1e119b42e6751bc7869ebf0",
+    "chars": 34307,
+    "license": "PD-old (author died 1881)",
+    "source": "ru.wikisource.org",
+    "retrieved_at": "2026-11-29"
+  },
+  {
+    "file": "data/texts/dostoevsky_ch4.txt",
+    "title": "Преступление и наказание (Достоевский)/Часть III/Глава I",
+    "url": "https://ru.wikisource.org/w/api.php?action=parse&page=%D0%9F%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5+%D0%B8+%D0%BD%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D0%B5+%28%D0%94%D0%BE%D1%81%D1%82%D0%BE%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9%29%2F%D0%A7%D0%B0%D1%81%D1%82%D1%8C+III%2F%D0%93%D0%BB%D0%B0%D0%B2%D0%B0+I&prop=text&format=json&formatversion=2&disableeditsection=1",
+    "sha256": "2beb97536b5a93dfd06daa2a059a05320da42d6906ccecb4e93c581ab787ca48",
+    "chars": 26822,
+    "license": "PD-old (author died 1881)",
+    "source": "ru.wikisource.org",
+    "retrieved_at": "2026-11-29"
+  },
+  {
+    "file": "data/texts/dostoevsky_ch5.txt",
+    "title": "Преступление и наказание (Достоевский)/Часть V/Глава I",
+    "url": "https://ru.wikisource.org/w/api.php?action=parse&page=%D0%9F%D1%80%D0%B5%D1%81%D1%82%D1%83%D0%BF%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5+%D0%B8+%D0%BD%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0%D0%BD%D0%B8%D0%B5+%28%D0%94%D0%BE%D1%81%D1%82%D0%BE%D0%B5%D0%B2%D1%81%D0%BA%D0%B8%D0%B9%29%2F%D0%A7%D0%B0%D1%81%D1%82%D1%8C+V%2F%D0%93%D0%BB%D0%B0%D0%B2%D0%B0+I&prop=text&format=json&formatversion=2&disableeditsection=1",
+    "sha256": "904d87a96727ddce17561e27a7a7a08c021d19039fd99d2e5b4047464bed944a",
+    "chars": 37953,
+    "license": "PD-old (author died 1881)",
+    "source": "ru.wikisource.org",
+    "retrieved_at": "2026-11-29"
+  }
+]

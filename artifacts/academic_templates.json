@@ -1,0 +1,674 @@
+{
+  "chords": {
+    "meter": "2/4",
+    "slots": 16,
+    "example_outline_literal": "это",
+    "notes": [
+      {
+        "slot": 0,
+        "duration": 4,
+        "pitch": 48,
+        "hand": "L",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 0,
+        "duration": 4,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 0,
+        "duration": 4,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 0,
+        "duration": 4,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 4,
+        "duration": 4,
+        "pitch": 53,
+        "hand": "L",
+        "finger": 2,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 4,
+        "duration": 4,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 4,
+        "duration": 4,
+        "pitch": 65,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 4,
+        "duration": 4,
+        "pitch": 69,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 8,
+        "duration": 4,
+        "pitch": 55,
+        "hand": "L",
+        "finger": 1,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 8,
+        "duration": 4,
+        "pitch": 59,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 8,
+        "duration": 4,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 8,
+        "duration": 4,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 12,
+        "duration": 4,
+        "pitch": 48,
+        "hand": "L",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 12,
+        "duration": 4,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 12,
+        "duration": 4,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 12,
+        "duration": 4,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      }
+    ],
+    "integrated_in_reference_codec": false
+  },
+  "arpeggio": {
+    "meter": "2/4",
+    "slots": 16,
+    "example_outline_literal": "что",
+    "notes": [
+      {
+        "slot": 0,
+        "duration": 4,
+        "pitch": 48,
+        "hand": "L",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 0,
+        "duration": 1,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 1,
+        "duration": 1,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 2,
+        "duration": 1,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 3,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 4,
+        "duration": 4,
+        "pitch": 53,
+        "hand": "L",
+        "finger": 2,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 4,
+        "duration": 1,
+        "pitch": 65,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 5,
+        "duration": 1,
+        "pitch": 69,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 6,
+        "duration": 1,
+        "pitch": 72,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 7,
+        "duration": 1,
+        "pitch": 69,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 8,
+        "duration": 4,
+        "pitch": 55,
+        "hand": "L",
+        "finger": 1,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 8,
+        "duration": 1,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 9,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 10,
+        "duration": 1,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 11,
+        "duration": 1,
+        "pitch": 59,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 12,
+        "duration": 4,
+        "pitch": 48,
+        "hand": "L",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 12,
+        "duration": 1,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 13,
+        "duration": 1,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 14,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 15,
+        "duration": 1,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "chord"
+      }
+    ],
+    "integrated_in_reference_codec": false
+  },
+  "scale_passage": {
+    "meter": "4/4",
+    "slots": 32,
+    "example_outline_literal": "я",
+    "notes": [
+      {
+        "slot": 0,
+        "duration": 8,
+        "pitch": 48,
+        "hand": "L",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 0,
+        "duration": 1,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 1,
+        "duration": 1,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "I",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 2,
+        "duration": 1,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 3,
+        "duration": 1,
+        "pitch": 65,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 4,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 5,
+        "duration": 1,
+        "pitch": 69,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 6,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 7,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 8,
+        "duration": 8,
+        "pitch": 53,
+        "hand": "L",
+        "finger": 2,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 8,
+        "duration": 1,
+        "pitch": 65,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 9,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "IV",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 10,
+        "duration": 1,
+        "pitch": 69,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 11,
+        "duration": 1,
+        "pitch": 71,
+        "hand": "R",
+        "finger": 4,
+        "harmony": "IV",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 12,
+        "duration": 1,
+        "pitch": 72,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 13,
+        "duration": 1,
+        "pitch": 71,
+        "hand": "R",
+        "finger": 4,
+        "harmony": "IV",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 14,
+        "duration": 1,
+        "pitch": 69,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 15,
+        "duration": 1,
+        "pitch": 65,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "IV",
+        "role": "chord"
+      },
+      {
+        "slot": 16,
+        "duration": 8,
+        "pitch": 55,
+        "hand": "L",
+        "finger": 1,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 16,
+        "duration": 1,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 17,
+        "duration": 1,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "V",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 18,
+        "duration": 1,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 19,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 20,
+        "duration": 1,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 21,
+        "duration": 1,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "V",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 22,
+        "duration": 1,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 23,
+        "duration": 1,
+        "pitch": 59,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "V",
+        "role": "chord"
+      },
+      {
+        "slot": 24,
+        "duration": 8,
+        "pitch": 48,
+        "hand": "L",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 24,
+        "duration": 1,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 25,
+        "duration": 1,
+        "pitch": 62,
+        "hand": "R",
+        "finger": 2,
+        "harmony": "I",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 26,
+        "duration": 1,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 27,
+        "duration": 1,
+        "pitch": 65,
+        "hand": "R",
+        "finger": 4,
+        "harmony": "I",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 28,
+        "duration": 1,
+        "pitch": 67,
+        "hand": "R",
+        "finger": 5,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 29,
+        "duration": 1,
+        "pitch": 65,
+        "hand": "R",
+        "finger": 4,
+        "harmony": "I",
+        "role": "passing_or_neighbor"
+      },
+      {
+        "slot": 30,
+        "duration": 1,
+        "pitch": 64,
+        "hand": "R",
+        "finger": 3,
+        "harmony": "I",
+        "role": "chord"
+      },
+      {
+        "slot": 31,
+        "duration": 1,
+        "pitch": 60,
+        "hand": "R",
+        "finger": 1,
+        "harmony": "I",
+        "role": "chord"
+      }
+    ],
+    "integrated_in_reference_codec": false
+  }
+}

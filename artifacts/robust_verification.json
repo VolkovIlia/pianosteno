@@ -1,0 +1,17 @@
+{
+  "cells": 64,
+  "unique_per_phase": 16,
+  "internal_steps": 320,
+  "adjacent_cell_pairs": 1024,
+  "hamming_distance": 3,
+  "beats_per_cell": 3,
+  "bits_per_cell": 4,
+  "rejected_single_note_deletions": 544,
+  "rejected_single_note_insertions": 33792,
+  "rejected_same_slot_pitch_substitutions": 47328,
+  "rejected_single_note_slot_shifts": 2720,
+  "undetected_single_note_slot_shifts": 0,
+  "qualification": "known phase and clock, one grid edit; two edits/valid wrong code/real human performance not certified",
+  "jitter_roundtrip_cases": 257,
+  "jitter_ms": 30
+}

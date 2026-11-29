@@ -1,0 +1,28 @@
+{
+  "milestone": "P3",
+  "date": "2026-11-29",
+  "gates": {
+    "A12": "PASS"
+  },
+  "evidence": {
+    "reference": "python3 reference.py; artifacts/verification.json",
+    "workspace_tests": "cargo test --workspace: 110 passed, 2 ignored; ignored audits run separately",
+    "bundle": "profiles/transition_aware_swap-6da30aa94c25.json; validate-bundle valid=true",
+    "compile_report": "profiles/compilation.json",
+    "profiles_manifest": "profiles/manifest.json",
+    "gui_screenshot": "/tmp/pianosteno2.png (environment artifact; launch verified)",
+    "docs": [
+      "DECISIONS.md",
+      "EVIDENCE.md",
+      "BENCHMARKS.md"
+    ]
+  },
+  "product_state": "R0 research prototype; not release-ready; no hardware/human efficacy claims",
+  "limitations": [
+    "R3 proof is symbolic known-grid single-edit, not human noise",
+    "fingering is a proposed witness, not observed fingers",
+    "held-out corpus is one PD author; not all Russian",
+    "no human WPM/learning evidence",
+    "no system-wide IME; local editor/copy/export only"
+  ]
+}

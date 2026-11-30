@@ -9,8 +9,8 @@
   "oracle": "Byte-identical stdout digest from both implementations over the same fixture and probes",
   "choice": "bounded top-k insertion",
   "workload": "../../fixtures/frequency_sample.tsv",
-  "build": "cargo build --release -p pianosteno-desktop --example catalog_bench (same compiler and flags for both commands)",
-  "verify": "dl-contract .performance/catalog-search/contract.json && cargo test -p pianosteno-desktop --lib catalog && dl-perf-gate .performance/catalog-search/contract.json --isolated --candidate-dir .",
+  "build": "cargo build --release -p pianosteno-desktop --example catalog_bench && cp target/release/examples/catalog_bench catalog_bench",
+  "verify": "dl-contract .performance/catalog-search/contract.json && cargo test -p pianosteno-desktop --lib catalog && cp target/release/examples/catalog_bench catalog_bench && dl-perf-gate .performance/catalog-search/contract.json --isolated --candidate-dir .",
   "computational_model": "T(N,Q,L) = Theta(Q*(N*c_rank + M*log L)) for the candidate, where M is the number of matches and the insertion is O(log L) per improving match; the baseline pays Theta(Q*(N*c_rank + M log M))",
   "lower_bound": "Any exact-substring ranking must inspect every entry, so Omega(Q*N) character work is the floor; the candidate adds only O(Q*M*log L)",
   "alternatives": [
@@ -39,34 +39,24 @@
   "ci_inconclusive": "advisory",
   "benchmark": {
     "baseline": [
-      "cargo",
-      "run",
-      "--release",
-      "-q",
-      "-p",
-      "pianosteno-desktop",
-      "--example",
-      "catalog_bench",
-      "--",
+      "/work/catalog_bench",
       "full",
       "200"
     ],
     "candidate": [
-      "cargo",
-      "run",
-      "--release",
-      "-q",
-      "-p",
-      "pianosteno-desktop",
-      "--example",
-      "catalog_bench",
-      "--",
+      "/work/catalog_bench",
       "bounded",
       "200"
     ],
     "expected": "expected.txt",
     "candidate_root": ".",
     "operations_per_input": 1,
-    "wall_seconds": 60.0
+    "wall_seconds": 60.0,
+    "baseline_files": [
+      "catalog_bench"
+    ],
+    "candidate_files": [
+      "catalog_bench"
+    ]
   }
 }

@@ -7,3 +7,4 @@ reports/local/
 .data/
 /dist
 .deps/
+catalog_bench

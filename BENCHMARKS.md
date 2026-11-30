@@ -139,9 +139,17 @@ Paired run (`dl-perf`, non-isolated, same release binary and flags, 16 runs,
 | Verdict | VERIFIED (`status: VERIFIED`) |
 | Host | Intel i7-4700MQ, Fedora 44, Rust release `lto=thin,codegen-units=1` |
 
+Isolated gate (same contract, sandboxed, after `cp target/release/examples/catalog_bench catalog_bench` so the declared `catalog_bench` input exists; the gate resolves file lists relative to the candidate root, so pass an absolute `--candidate-dir "$PWD"`):
+
+| Metric | Value |
+|---|---:|
+| `dl-perf-gate … --isolated --candidate-dir "$PWD"` | **VERIFIED** |
+| Median candidate/baseline ratio | **0.9637** |
+| 95% paired interval | **[0.9530, 0.9729]** |
+| Budget `max_wall_ratio` | 1.15 |
+| Runs | 16 (+1 warm-up) |
+
 The asymptotic argument is in the contract (`Theta(Q*(N + M log L))` versus
-`Theta(Q*(N + M log M))`); the measurement is the executable check. The
-sandboxed `dl-perf-gate --isolated` run is **NOT_RUN on this host**: bubblewrap
-starts but the candidate shell cannot execute the prebuilt/cargo benchmark
-inside it (exit 101/134, not a timing result). The non-isolated paired run and
-the structural `dl-contract` check are the retained evidence.
+`Theta(Q*(N + M log M))`); both the non-isolated and isolated paired runs are
+executable checks. The prebuilt binary is a build artifact (`catalog_bench` is
+ignored by Git); CI must build the example and copy it before the gate.

@@ -197,9 +197,10 @@
       "evidence": [
         "BENCHMARKS.md",
         "EVIDENCE.md",
-        "/tmp/dlperf.json"
+        "/tmp/dlperf.json",
+        "/tmp/dlgate.json"
       ],
-      "notes": "Research contract validated; paired median ratio 0.9582, 95% interval [0.9522,0.9633] against max_wall_ratio 1.15, identical digest a0c424337f67955d. Isolated dl-perf-gate is NOT_VERIFIED because bubblewrap cannot execute the candidate command on this host (exit 101/134), not a timing result."
+      "notes": "Research contract validated. Non-isolated paired: VERIFIED, ratio 0.9582, CI [0.9522,0.9633]. Isolated gate: VERIFIED, ratio 0.9637, CI [0.9530,0.9729], after copying the prebuilt example to the declared `catalog_bench` input and passing an absolute --candidate-dir. Both runs share digest a0c424337f67955d."
     }
   ]
 }

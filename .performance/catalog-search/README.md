@@ -43,16 +43,19 @@ Recorded result: `status: VERIFIED`, median ratio 0.9582, 95% paired interval
 [0.9522, 0.9633], 16 runs, 1 warm-up. This is the executable budget check against
 `max_wall_ratio` 1.15.
 
-## Step 4 — Isolated gate (independent, NOT_RUN on this host)
+## Step 4 — Isolated gate (independent, PASS)
 
 ```
-dl-perf-gate .performance/catalog-search/contract.json --isolated --candidate-dir .
+cargo build --release -p pianosteno-desktop --example catalog_bench
+cp target/release/examples/catalog_bench catalog_bench
+dl-perf-gate .performance/catalog-search/contract.json --isolated --candidate-dir "$PWD"
 ```
 
-bubblewrap starts but the candidate shell cannot execute either the prebuilt
-binary or `cargo run` inside it (exit 101/134). No timing was produced; this step
-is not claimed as PASS. Run it on a host whose sandbox provides the build
-toolchain and the candidate files.
+The copied `catalog_bench` is declared in `benchmark.baseline_files` and
+`benchmark.candidate_files`, which is what the sandbox mounts under `/work`.
+`--candidate-dir` must be absolute: the gate rejects relative roots.
+Recorded: `status: VERIFIED`, median ratio 0.9637, 95% interval
+[0.9530, 0.9729], 16 runs. The copied binary is gitignored.
 
 ## Why Deadlion still reports BLOCKED
 

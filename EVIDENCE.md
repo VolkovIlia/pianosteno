@@ -212,10 +212,12 @@ the release build and the paired benchmark commands.
 implementations print an identical digest (`a0c424337f67955d`).
 
 `dl-perf-gate .performance/catalog-search/contract.json --isolated
---candidate-dir .` is **NOT_VERIFIED on this host**: bubblewrap starts but the
-candidate shell cannot execute the prebuilt or `cargo run` benchmark inside it
-(exit 101/134). That is a sandbox limitation, not a measured regression; the
-non-isolated paired result and the structural contract check are retained.
+--candidate-dir "$PWD"` is **VERIFIED** after copying the prebuilt example to
+`catalog_bench` (declared as a `baseline_files`/`candidate_files` input): median
+ratio **0.9637**, 95% interval **[0.9530, 0.9729]**, 16 runs. The gate resolves
+input files relative to the candidate root and rejects `.`; pass the absolute
+path and keep the copied binary present for the run. A bare `cargo run` inside
+the sandbox is not used because the sandbox mounts only declared files.
 `cargo test -p pianosteno-desktop --lib catalog` proves the two implementations
 return identical ordered codes for every probe and limits 0, 1, 5, 12, 40 and
 `len+10`.

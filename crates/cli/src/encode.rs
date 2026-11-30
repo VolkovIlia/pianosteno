@@ -227,6 +227,7 @@ fn write_replay(encoded: &Encoded, bpm: u16, path: &Path) -> Result<(), String> 
         duplicate_note_on: 0,
         seed: 42,
         velocity_rng: false,
+        ..ReplayBuildConfig::default()
     };
     let f = fixture_from_cells(
         &authorized_cells(&encoded.cells),

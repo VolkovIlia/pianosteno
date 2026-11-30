@@ -24,6 +24,12 @@ pub struct ReplayBuildConfig {
     pub duplicate_note_on: usize,
     pub seed: u64,
     pub velocity_rng: bool,
+    /// Header fields introduced by schema 2.
+    pub performance: super::Performance,
+    pub timing: pianosteno_model::TimingMode,
+    pub clock: String,
+    pub source_kind: crate::SourceKind,
+    pub source: String,
 }
 
 impl Default for ReplayBuildConfig {
@@ -40,6 +46,11 @@ impl Default for ReplayBuildConfig {
             duplicate_note_on: 0,
             seed: 42,
             velocity_rng: false,
+            performance: super::Performance::Idealized,
+            timing: pianosteno_model::TimingMode::Strict,
+            clock: "fixed".into(),
+            source_kind: crate::SourceKind::Replay,
+            source: "generated".into(),
         }
     }
 }
@@ -219,11 +230,17 @@ fn assemble(
         t_us: end_us.0,
         seq: events.len() as u64,
     }));
+    let timeline = events
+        .iter()
+        .map(|e| (e.t_us, super::TimelineStep::Midi(*e)))
+        .collect();
     Ok(ReplayFixture {
         header,
         events,
+        commands: Vec::new(),
         end_us,
         source_names: names,
+        timeline,
         lines,
     })
 }
@@ -235,12 +252,17 @@ fn build_header(config: &ReplayBuildConfig) -> ReplayHeader {
         profile_id: config.profile_id.clone(),
         codebook_sha256: config.codebook_sha256.clone(),
         lexicon_sha256: config.lexicon_sha256.clone(),
-        source: "generated".into(),
+        source: config.source.clone(),
+        source_kind: config.source_kind,
         synthetic: true,
         caps: Some(SourceCaps::replay()),
         start_state: 0,
         bpm_milli: config.bpm as u32 * 1000,
         origin_us: config.origin_us,
-        clock: "fixed".into(),
+        clock: config.clock.clone(),
+        timing: config.timing,
+        decode_mode: pianosteno_stenocode::DecodeMode::V1,
+        performance: config.performance,
+        generation: 0,
     }
 }

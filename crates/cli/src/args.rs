@@ -75,6 +75,9 @@ pub enum Cmd {
         lexicon: Option<PathBuf>,
         #[arg(long)]
         json: bool,
+        /// Exit 0 even when the session never reached an explicit END.
+        #[arg(long)]
+        allow_incomplete: bool,
     },
     /// Alias for `decode` with the virtual fixed clock.
     Replay {
@@ -86,6 +89,17 @@ pub enum Cmd {
         lexicon: Option<PathBuf>,
         #[arg(long)]
         json: bool,
+        #[arg(long)]
+        allow_incomplete: bool,
+    },
+    /// Measure session-scale work on synthetic input of increasing size.
+    ScaleBench {
+        /// Comma-separated cell counts, strictly increasing.
+        #[arg(long, default_value = "1000,10000,100000")]
+        cells: String,
+        /// Fail unless every size produces identical output for the same text.
+        #[arg(long)]
+        check: bool,
     },
     /// Validate the reference SATB grammar and the carrier's phase progression.
     VerifyHarmony,
@@ -116,6 +130,12 @@ pub enum Cmd {
     Benchmark {
         #[arg(long, value_name = "FILE")]
         bundle: PathBuf,
+        /// Corpus root used to recompute every document.
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        /// Recompute all metrics from the corpus and fail on any mismatch.
+        #[arg(long)]
+        verify: bool,
     },
     /// Generate a replay fixture from a text using the reference lexicon.
     Demo {

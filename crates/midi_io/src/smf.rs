@@ -364,12 +364,17 @@ pub fn smf_to_replay(data: &SmfData, profile: &str, source: &str) -> crate::repl
         codebook_sha256: String::new(),
         lexicon_sha256: String::new(),
         source: "smf".into(),
+        source_kind: crate::SourceKind::Smf,
         synthetic: true,
         caps: Some(pianosteno_model::SourceCaps::replay()),
         start_state: 0,
         bpm_milli: 72_000,
         origin_us: 0,
         clock: "fixed".into(),
+        timing: pianosteno_model::TimingMode::Strict,
+        decode_mode: pianosteno_stenocode::DecodeMode::V1,
+        performance: crate::replay::Performance::Idealized,
+        generation: 0,
     })];
     let mut names = std::collections::BTreeMap::new();
     names.insert(0u16, "smf1".to_string());
@@ -391,11 +396,18 @@ pub fn smf_to_replay(data: &SmfData, profile: &str, source: &str) -> crate::repl
         ReplayLine::Header(h) => h.clone(),
         _ => unreachable!(),
     };
+    let timeline = data
+        .events
+        .iter()
+        .map(|e| (e.t_us, crate::replay::TimelineStep::Midi(*e)))
+        .collect();
     crate::replay::ReplayFixture {
         header,
         events: data.events.clone(),
+        commands: Vec::new(),
         end_us: data.end_us,
         source_names: names,
+        timeline,
         lines,
     }
 }

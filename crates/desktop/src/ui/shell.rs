@@ -142,7 +142,7 @@ impl PianoStenoApp {
         let theme = self.theme;
         let active = self.ui.page == page;
         let fill = if active {
-            theme.accent.gamma_multiply(0.18)
+            theme.nav_active
         } else {
             egui::Color32::TRANSPARENT
         };
@@ -164,7 +164,7 @@ impl PianoStenoApp {
             })
             .response
             .interact(egui::Sense::click());
-        if response.clicked() {
+        if response.clicked() || activates_focused(ui, &response) {
             self.set_page(page);
         }
         if active {
@@ -352,4 +352,11 @@ impl PianoStenoApp {
             format!("Страница: {}", page.title()),
         );
     }
+}
+
+/// A nav row is a clickable frame; give it the keyboard activation that
+/// `egui::Button` would provide, so Tab + Enter/Space reaches every page.
+fn activates_focused(ui: &egui::Ui, response: &egui::Response) -> bool {
+    response.has_focus()
+        && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space))
 }

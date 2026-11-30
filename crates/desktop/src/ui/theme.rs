@@ -18,6 +18,7 @@ pub struct Theme {
     pub rh: Color32,
     pub warn: Color32,
     pub err: Color32,
+    pub nav_active: Color32,
     pub high_contrast: bool,
 }
 
@@ -37,6 +38,7 @@ impl Theme {
             rh: Color32::from_rgb(0xb4, 0xc9, 0xf2),
             warn: Color32::from_rgb(0xed, 0xc6, 0x8a),
             err: Color32::from_rgb(0xf1, 0xa5, 0xa0),
+            nav_active: Color32::from_rgb(0x2a, 0x39, 0x34),
             high_contrast: false,
         }
     }
@@ -83,8 +85,7 @@ impl Theme {
         visuals.window_corner_radius = CornerRadius::same(12);
         visuals.window_stroke = Stroke::new(1.0, self.line);
         visuals.selection.bg_fill = self.accent.gamma_multiply(0.28);
-        visuals.selection.stroke =
-            Stroke::new(if self.high_contrast { 3.0 } else { 2.0 }, self.accent);
+        visuals.selection.stroke = Stroke::new(3.0, self.rh);
         visuals.widgets.noninteractive.bg_fill = self.panel;
         visuals.widgets.noninteractive.weak_bg_fill = self.panel;
         visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, self.line);
@@ -165,6 +166,9 @@ mod tests {
         assert_eq!(t.rh, Color32::from_rgb(0xb4, 0xc9, 0xf2));
         assert_eq!(t.warn, Color32::from_rgb(0xed, 0xc6, 0x8a));
         assert_eq!(t.err, Color32::from_rgb(0xf1, 0xa5, 0xa0));
+        assert_eq!(t.nav_active, Color32::from_rgb(0x2a, 0x39, 0x34));
+        assert_eq!(t.visuals().selection.stroke.width, 3.0);
+        assert_eq!(t.visuals().selection.stroke.color, t.rh);
     }
 
     #[test]

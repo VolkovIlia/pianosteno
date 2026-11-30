@@ -212,6 +212,29 @@ host. The stored `initial-measurement.json` is that gate's genuine output
 through the plugin normally and returned `PASS`. Details:
 `reports/uiux/u0/gate-log.md`.
 
+### U1 shell verification
+
+Task `f3ecf259-e901-4109-b0d0-527e712485b4` measured its baseline before the
+change. Verification ran on paths `crates/desktop/src/ui/shell.rs`,
+`crates/desktop/src/ui/theme.rs` and this evidence file with
+`.deadlion/policy.json` pinned to the desktop tests and three UI invariants:
+
+| Check | Status |
+|---|---|
+| `dl-size`, `dl-analyze` | PASS |
+| `functional tests` | PASS |
+| `plan: UI focus and expected-note invariants` | PASS |
+| `performance contract`, `approved workload oracle` | PASS |
+
+Receipt:
+`~/.local/state/deadlion/f3ecf259-e901-4109-b0d0-527e712485b4/gate-cfeeda6e-6ec2-42df-bb9c-2f7e1e1185c3.json`.
+
+The change gives every sidebar nav row Tab focus and Enter/Space activation,
+moves the active-row fill into `Theme::nav_active` with the prototype's exact
+`#2a3934`, and sets the focus stroke to 3 px `#b4c9f2` (`Theme::rh`). The theme
+test asserts both tokens; the gate's functional run passed all 54 desktop lib
+tests.
+
 ## 8. Performance contract: catalog search
 
 `.performance/catalog-search/contract.json` is structurally validated by

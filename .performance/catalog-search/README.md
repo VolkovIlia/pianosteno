@@ -48,11 +48,14 @@ Recorded result: `status: VERIFIED`, median ratio 0.9582, 95% paired interval
 ```
 cargo build --release -p pianosteno-desktop --example catalog_bench
 cp target/release/examples/catalog_bench catalog_bench
+cp target/release/examples/catalog_bench .performance/catalog-search/catalog_bench
 dl-perf-gate .performance/catalog-search/contract.json --isolated --candidate-dir "$PWD"
 ```
 
-The copied `catalog_bench` is declared in `benchmark.baseline_files` and
-`benchmark.candidate_files`, which is what the sandbox mounts under `/work`.
+The baseline file list is resolved from the contract directory and the
+candidate list from the candidate root, so the binary must exist in both places
+(both copies are gitignored). They are declared in `benchmark.baseline_files`
+and `benchmark.candidate_files`, which is what the sandbox mounts under `/work`.
 `--candidate-dir` must be absolute: the gate rejects relative roots.
 Recorded: `status: VERIFIED`, median ratio 0.9637, 95% interval
 [0.9530, 0.9729], 16 runs. The copied binary is gitignored.

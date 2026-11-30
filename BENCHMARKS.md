@@ -139,7 +139,7 @@ Paired run (`dl-perf`, non-isolated, same release binary and flags, 16 runs,
 | Verdict | VERIFIED (`status: VERIFIED`) |
 | Host | Intel i7-4700MQ, Fedora 44, Rust release `lto=thin,codegen-units=1` |
 
-Isolated gate (same contract, sandboxed, after `cp target/release/examples/catalog_bench catalog_bench` so the declared `catalog_bench` input exists; the gate resolves file lists relative to the candidate root, so pass an absolute `--candidate-dir "$PWD"`):
+Isolated gate (same contract, sandboxed, after copying the built example to both `catalog_bench` (candidate root) and `.performance/catalog-search/catalog_bench` (contract directory), because the gate resolves the baseline list from the contract and the candidate list from the candidate root; pass an absolute `--candidate-dir "$PWD"`):
 
 | Metric | Value |
 |---|---:|

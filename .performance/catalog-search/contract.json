@@ -8,7 +8,7 @@
   "invariant": "For every query and limit, the candidate emits exactly the baseline's ordered CatalogEntry codes; the output digest is the oracle",
   "oracle": "Byte-identical stdout digest from both implementations over the same fixture and probes",
   "choice": "bounded top-k insertion",
-  "workload": "../../fixtures/frequency_sample.tsv",
+  "workload": "lexicon.tsv",
   "build": "cargo build --release -p pianosteno-desktop --example catalog_bench && cp target/release/examples/catalog_bench catalog_bench",
   "verify": "dl-contract .performance/catalog-search/contract.json && cargo test -p pianosteno-desktop --lib catalog && cp target/release/examples/catalog_bench catalog_bench && dl-perf-gate .performance/catalog-search/contract.json --isolated --candidate-dir .",
   "computational_model": "T(N,Q,L) = Theta(Q*(N*c_rank + M*log L)) for the candidate, where M is the number of matches and the insertion is O(log L) per improving match; the baseline pays Theta(Q*(N*c_rank + M log M))",

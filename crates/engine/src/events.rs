@@ -1,7 +1,9 @@
 //! Replay fixtures: transport events and authorized cells from cell data.
 
 use pianosteno_carrier::Cell;
-use pianosteno_midi_io::{replay::AuthorizedCell, replay::XorShift64, TransportEvent};
+use pianosteno_midi_io::{
+    replay::AuthorizedCell, replay::XorShift64, TransportEvent, SOURCE_REPLAY,
+};
 use pianosteno_model::{Channel, Micros, MidiMessage, Pitch, Sequence, SourceIdRef, Velocity};
 
 /// Build transport events for a materialized cell sequence. Both note-ons and
@@ -95,7 +97,7 @@ fn transport_event(seq: usize, (t, pitch, vel, on): RawNote) -> TransportEvent {
     TransportEvent {
         t_us: Micros(t),
         seq: Sequence(seq as u64),
-        source: SourceIdRef(0),
+        source: SourceIdRef(SOURCE_REPLAY),
         message,
     }
 }

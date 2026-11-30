@@ -5,9 +5,15 @@
 //! event. Nothing here performs text or musical interpretation.
 
 use pianosteno_model::{Error, Micros, MidiMessage, Result, Sequence, SourceIdRef};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+
+/// Reserved transport identities. Distinct handles keep simultaneous sources
+/// from sharing sequence numbers or lifecycle state.
+pub const SOURCE_REPLAY: u16 = 0;
+pub const SOURCE_ALSA: u16 = 1;
+pub const SOURCE_QWERTY: u16 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TransportEvent {
@@ -23,6 +29,8 @@ struct QueueState {
     high_water: AtomicU64,
     pushed: AtomicU64,
     popped: AtomicU64,
+    fault: Mutex<Option<String>>,
+    generation: AtomicU32,
 }
 
 /// Producer handle. `try_push` never blocks and never allocates after setup.
@@ -57,6 +65,8 @@ pub fn bounded_queue(capacity: usize) -> (EventSender, EventReceiver) {
         high_water: AtomicU64::new(0),
         pushed: AtomicU64::new(0),
         popped: AtomicU64::new(0),
+        fault: Mutex::new(None),
+        generation: AtomicU32::new(0),
     });
     (
         EventSender {
@@ -94,6 +104,23 @@ impl EventSender {
         self.state.overflowed.load(Ordering::SeqCst)
     }
 
+    /// Latch a hard source fault (disconnect, driver error). The first fault in
+    /// a drain cycle wins; the consumer must resynchronize before trusting more
+    /// events from this stream.
+    pub fn fault(&self, message: impl Into<String>) {
+        self.state.generation.fetch_add(1, Ordering::SeqCst);
+        let message = message.into();
+        if let Ok(mut slot) = self.state.fault.lock() {
+            if slot.is_none() {
+                *slot = Some(message);
+            }
+        }
+    }
+
+    pub fn generation(&self) -> u32 {
+        self.state.generation.load(Ordering::SeqCst)
+    }
+
     pub fn metrics(&self) -> QueueMetrics {
         QueueMetrics {
             capacity: self.capacity,
@@ -129,6 +156,37 @@ impl EventReceiver {
 
     pub fn overflowed(&self) -> bool {
         self.state.overflowed.load(Ordering::SeqCst)
+    }
+
+    pub fn reset_overflow(&self) {
+        self.state.overflowed.store(false, Ordering::SeqCst);
+    }
+
+    /// Take the latched fault, if any. The consumer surfaces it as a recovery
+    /// reason before it applies any event from this stream.
+    pub fn take_fault(&self) -> Option<String> {
+        self.state
+            .fault
+            .lock()
+            .ok()
+            .and_then(|mut slot| slot.take())
+    }
+
+    pub fn generation(&self) -> u32 {
+        self.state.generation.load(Ordering::SeqCst)
+    }
+
+    /// Discard everything queued. Returns (count, highest sequence seen) so the
+    /// caller can set a resynchronization floor.
+    pub fn discard_all(&mut self) -> (usize, u64) {
+        let mut count = 0usize;
+        let mut max_seq = 0u64;
+        while let Ok(ev) = self.rx.try_recv() {
+            self.state.popped.fetch_add(1, Ordering::Relaxed);
+            count += 1;
+            max_seq = max_seq.max(ev.seq.0);
+        }
+        (count, max_seq)
     }
 
     pub fn metrics(&self) -> QueueMetrics {

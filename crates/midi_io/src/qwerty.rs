@@ -143,6 +143,11 @@ impl QwertySource {
         self.pedal
     }
 
+    /// Lowest pitch reachable at the current octave (physical semitone 0).
+    pub fn base_pitch(&self) -> i16 {
+        Self::BASE_MIDI + self.octave as i16 * 12
+    }
+
     fn pitch_for(&self, key: QwertyKey) -> Option<i16> {
         key.semitone()
             .map(|s| Self::BASE_MIDI + self.octave as i16 * 12 + s as i16)

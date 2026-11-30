@@ -88,7 +88,8 @@ fn literal_baseline(corpus: &Corpus, bpm: u16) -> Result<benchmark::Aggregate> {
         &corpus.heldout_docs(),
         bpm,
         3,
-        2000,
+        "document",
+        &corpus.manifest.note,
     )?;
     Ok(metrics.aggregate_heldout)
 }
@@ -156,5 +157,77 @@ pub fn compile_and_write(
             .map_err(|e| Error::Serialization(format!("report: {e}")))?,
     )?;
     std::fs::rename(tmp, out_dir.join("compilation.json"))?;
+    write_manifest(out_dir, &bundles, seed, iterations, bpm)?;
     Ok(report)
+}
+
+/// Rewrite `manifest.json` from the bundles that were just verified. The
+/// `selected` entry is the only thing downstream code may resolve, so a stale
+/// or extra file can never be picked up by filename ordering.
+fn write_manifest(
+    out_dir: &Path,
+    bundles: &[DictionaryBundle],
+    seed: u64,
+    iterations: usize,
+    bpm: u16,
+) -> Result<()> {
+    let path = out_dir.join("manifest.json");
+    let existing: serde_json::Value = std::fs::read(&path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_else(|| serde_json::json!({}));
+    let mut items = Vec::new();
+    for b in bundles {
+        let file = format!("{}.json", b.bundle_id);
+        let bytes = std::fs::read(out_dir.join(&file))?;
+        let s = b.summary();
+        items.push(serde_json::json!({
+            "file": file,
+            "bundle_id": b.bundle_id,
+            "policy": b.policy,
+            "schema_version": b.schema_version,
+            "bundle_hash": s.hash,
+            "sha256": pianosteno_model::ContentHash::of(&bytes).to_hex(),
+            "entries": s.entries,
+            "coverage_heldout": s.heldout_coverage,
+            "cells_per_word_heldout": s.heldout_cells_per_word,
+            "payload_reduction_pct": s.heldout_payload_reduction_pct,
+            "transition_cost_before": s.transition_cost_before,
+            "transition_cost_after": s.transition_cost_after,
+        }));
+    }
+    let selected = bundles
+        .iter()
+        .find(|b| b.policy == Policy::TransitionAware.label())
+        .ok_or_else(|| Error::Validation("no transition-aware bundle to select".into()))?;
+    let selected_item = items
+        .iter()
+        .find(|i| i["bundle_id"] == selected.bundle_id)
+        .expect("item exists");
+    let manifest = serde_json::json!({
+        "schema_version": 1,
+        "created_at": existing.get("created_at").cloned().unwrap_or(serde_json::Value::Null),
+        "profile": "R3-C-major-v1",
+        "seed": seed,
+        "iterations": iterations,
+        "bpm": bpm,
+        "manifest_hash": selected.manifest_hash.to_hex(),
+        "train_documents": existing.get("train_documents").cloned().unwrap_or(serde_json::Value::Null),
+        "heldout_documents": existing.get("heldout_documents").cloned().unwrap_or(serde_json::Value::Null),
+        "data_license": existing.get("data_license").cloned().unwrap_or(serde_json::Value::Null),
+        "selected": {
+            "bundle_id": selected.bundle_id,
+            "file": selected_item["file"],
+            "sha256": selected_item["sha256"],
+        },
+        "items": items,
+    });
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(
+        &tmp,
+        serde_json::to_vec_pretty(&manifest)
+            .map_err(|e| Error::Serialization(format!("manifest: {e}")))?,
+    )?;
+    std::fs::rename(&tmp, &path)?;
+    Ok(())
 }

@@ -1,60 +1,68 @@
 {
-  "schema_version": 1,
-  "created_at": "2026-11-29",
-  "profile": "R3-C-major-v1",
-  "seed": 42,
-  "iterations": 3000,
   "bpm": 72,
-  "manifest_hash": "b4f4a67426249ae564c3ca115d82ad8cb040530fb2a9a5f109fcf97be7a7b841",
-  "train_documents": [
-    "dostoevsky_ch1",
-    "dostoevsky_ch2",
-    "dostoevsky_ch3"
-  ],
+  "created_at": "2026-11-29",
+  "data_license": "CC-BY-SA-4.0 for FrequencyWords-derived dictionary; text public domain PD-old; software AGPL-3.0-or-later",
   "heldout_documents": [
     "dostoevsky_ch4",
     "dostoevsky_ch5"
   ],
-  "data_license": "CC-BY-SA-4.0 for FrequencyWords-derived dictionary; text public domain PD-old; software AGPL-3.0-or-later",
   "items": [
     {
-      "file": "benefit_greedy-a8b76c38e6db.json",
-      "bundle_id": "benefit_greedy-a8b76c38e6db",
-      "policy": "benefit_greedy",
-      "bundle_hash": "a8b76c38e6db45ce430aa807bee328cd4e9030bcad5f99e9f4c4d7d905f14c38",
-      "sha256": "ae7d4b8e2d5b91a08799052bb448ef54b38a73ad24f30fe6c566cd4648f1cf7a",
-      "entries": 25351,
-      "coverage_heldout": 0.7997601918465228,
-      "cells_per_word_heldout": 8.98960831334932,
-      "payload_reduction_pct": 45.66952908921821,
-      "transition_cost_before": 249463.6527777794,
-      "transition_cost_after": 249463.6527777794
-    },
-    {
-      "file": "frequency-02dc1bcefe06.json",
-      "bundle_id": "frequency-02dc1bcefe06",
-      "policy": "frequency",
-      "bundle_hash": "02dc1bcefe063b48c92274df911740dfe8dd8f8732900413668e7bebb04edcc7",
-      "sha256": "6f5de9b6d9a8aa0f69908133b152fb230e4ff4fd526acec5c4ddcf8a89211114",
-      "entries": 25351,
+      "bundle_hash": "4c61ff2044335437bee364d5a10232e4fe7f3730cd8f2e6b828d2b18f8db215a",
+      "bundle_id": "frequency-4c61ff204433",
+      "cells_per_word_heldout": 7.5155875299760195,
       "coverage_heldout": 0.8092525979216627,
-      "cells_per_word_heldout": 9.008792965627498,
-      "payload_reduction_pct": 45.553582859282336,
-      "transition_cost_before": 257104.29166666814,
-      "transition_cost_after": 257104.29166666814
+      "entries": 25351,
+      "file": "frequency-4c61ff204433.json",
+      "payload_reduction_pct": 56.441309170098286,
+      "policy": "frequency",
+      "schema_version": 2,
+      "sha256": "1101a074a66887ddcbd0ea0819497c76119cefaa775d49f73bf59a15fea8dc46",
+      "transition_cost_after": 257104.29166666814,
+      "transition_cost_before": 257104.29166666814
     },
     {
-      "file": "transition_aware_swap-6da30aa94c25.json",
-      "bundle_id": "transition_aware_swap-6da30aa94c25",
-      "policy": "transition_aware_swap",
-      "bundle_hash": "6da30aa94c25948f2a8269d6e91b02979e088bdff77733bc56e5eaaddbd410cf",
-      "sha256": "ffcbfe9d84aae9f7a702b598e5492036b68f057da045be0b0359da06a58b701d",
-      "entries": 25351,
+      "bundle_hash": "9027620827996d2bd46caf98a31e05b3d5136c9ce576cd75bf65d2bf2b916950",
+      "bundle_id": "benefit_greedy-902762082799",
+      "cells_per_word_heldout": 7.750199840127897,
       "coverage_heldout": 0.7997601918465228,
-      "cells_per_word_heldout": 8.98960831334932,
-      "payload_reduction_pct": 45.66952908921821,
-      "transition_cost_before": 249463.6527777794,
-      "transition_cost_after": 248979.6888888898
+      "entries": 25351,
+      "file": "benefit_greedy-902762082799.json",
+      "payload_reduction_pct": 55.081403228328675,
+      "policy": "benefit_greedy",
+      "schema_version": 2,
+      "sha256": "af2dfdf942e78f92c44a702c984fce029f5b49e5c6a5d704e2e074fd1b32c69c",
+      "transition_cost_after": 249463.6527777794,
+      "transition_cost_before": 249463.6527777794
+    },
+    {
+      "bundle_hash": "a0f814f7369ae1a2b1513001587f82fd0f1bb72e4adf10808c6d5e792fdba851",
+      "bundle_id": "transition_aware_swap-a0f814f7369a",
+      "cells_per_word_heldout": 7.750199840127897,
+      "coverage_heldout": 0.7997601918465228,
+      "entries": 25351,
+      "file": "transition_aware_swap-a0f814f7369a.json",
+      "payload_reduction_pct": 55.081403228328675,
+      "policy": "transition_aware_swap",
+      "schema_version": 2,
+      "sha256": "ace411fdfda67b84a87226e34c7659e64a4ba2e350319cbb7ba54bb0577f5283",
+      "transition_cost_after": 248979.68888888988,
+      "transition_cost_before": 249463.6527777794
     }
+  ],
+  "iterations": 3000,
+  "manifest_hash": "c3b357580cc3376a33f024b4d24fe585ae5d9889d97ec6fc71fa0eeb233678d3",
+  "profile": "R3-C-major-v1",
+  "schema_version": 1,
+  "seed": 42,
+  "selected": {
+    "bundle_id": "transition_aware_swap-a0f814f7369a",
+    "file": "transition_aware_swap-a0f814f7369a.json",
+    "sha256": "ace411fdfda67b84a87226e34c7659e64a4ba2e350319cbb7ba54bb0577f5283"
+  },
+  "train_documents": [
+    "dostoevsky_ch1",
+    "dostoevsky_ch2",
+    "dostoevsky_ch3"
   ]
 }

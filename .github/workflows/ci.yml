@@ -19,4 +19,4 @@ jobs:
       - name: oracle
         run: python3 reference.py
       - name: validate default bundle
-        run: cargo run --release -p pianosteno-cli -- validate-bundle --bundle profiles/transition_aware_swap-6da30aa94c25.json
+        run: cargo run --release -p pianosteno-cli -- validate-bundle --bundle "$(scripts/selected_bundle.sh)"

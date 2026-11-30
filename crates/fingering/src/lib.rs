@@ -10,12 +10,14 @@
 
 mod assignment;
 mod geometry;
-mod witness;
+pub(crate) mod witness;
 
 pub use assignment::{assignments, Assignment};
 pub use geometry::{HandProfile, KeyGeometry, KeyPosition, Reach};
 pub use witness::{
-    declared_fingers, k_best_costs, witness, FingeringCertificate, Handed, TimedChord, WitnessStep,
+    declared_fingers, edge_witness, hand_path, k_best_costs, slot_us, transition_cost,
+    transition_detail, witness, CellKey, EdgeTransition, EdgeWitness, FingeringCertificate, Handed,
+    TimedChord, TransitionDetail, WitnessStep,
 };
 
 #[cfg(test)]

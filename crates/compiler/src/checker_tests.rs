@@ -74,3 +74,75 @@ fn checker_rejects_code_with_wrong_length() {
     let r = verify_bundle(&b);
     assert!(!r.valid);
 }
+
+/// Recompute the canonical hash after a mutation, so the independent checker —
+/// not the hash — has to reject it.
+fn rehash(b: &mut DictionaryBundle) {
+    b.hash = b.recompute_hash().expect("rehash");
+}
+
+#[test]
+fn checker_rejects_forged_edge_finger() {
+    let mut b = DictionaryBundle::build(&corpus(), Policy::Benefit, 1, 0, 72).unwrap();
+    b.fingering.edges[0].transitions[0].to_fingers[0] = 5;
+    rehash(&mut b);
+    let r = verify_bundle(&b);
+    assert!(!r.valid, "forged edge finger accepted");
+    assert!(r.violations.iter().any(|v| v.check == "fingering"));
+}
+
+#[test]
+fn checker_rejects_forged_edge_timing() {
+    let mut b = DictionaryBundle::build(&corpus(), Policy::Benefit, 1, 0, 72).unwrap();
+    b.fingering.edges[1].transitions[0].required_ms += 1.0;
+    rehash(&mut b);
+    let r = verify_bundle(&b);
+    assert!(!r.valid, "forged edge timing accepted");
+}
+
+#[test]
+fn checker_rejects_missing_and_duplicated_edges() {
+    let mut missing = DictionaryBundle::build(&corpus(), Policy::Benefit, 1, 0, 72).unwrap();
+    missing.fingering.edges.pop();
+    rehash(&mut missing);
+    assert!(!verify_bundle(&missing).valid, "missing edge accepted");
+
+    let mut duplicated = DictionaryBundle::build(&corpus(), Policy::Benefit, 1, 0, 72).unwrap();
+    let first = duplicated.fingering.edges[0].clone();
+    duplicated.fingering.edges.push(first);
+    rehash(&mut duplicated);
+    assert!(
+        !verify_bundle(&duplicated).valid,
+        "duplicated edge accepted"
+    );
+}
+
+#[test]
+fn checker_rejects_wrong_certified_tempo() {
+    let mut b = DictionaryBundle::build(&corpus(), Policy::Benefit, 1, 0, 72).unwrap();
+    b.fingering.certified_bpm = 60;
+    rehash(&mut b);
+    let r = verify_bundle(&b);
+    assert!(!r.valid, "certificate at the wrong tempo accepted");
+}
+
+#[test]
+fn checker_rejects_a_substituted_hand_profile() {
+    let mut b = DictionaryBundle::build(&corpus(), Policy::Benefit, 1, 0, 72).unwrap();
+    b.fingering.profile.prepare_ms += 10.0;
+    rehash(&mut b);
+    let r = verify_bundle(&b);
+    assert!(!r.valid, "substituted hand profile accepted");
+}
+
+#[test]
+fn schema_one_bundles_are_rejected_with_a_clear_message() {
+    let mut b = DictionaryBundle::build(&corpus(), Policy::Benefit, 1, 0, 72).unwrap();
+    b.schema_version = 1;
+    rehash(&mut b);
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("old.json");
+    std::fs::write(&path, serde_json::to_vec(&b).unwrap()).unwrap();
+    let err = DictionaryBundle::read(&path).unwrap_err().to_string();
+    assert!(err.contains("schema 1 is obsolete"), "{err}");
+}

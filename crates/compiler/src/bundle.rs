@@ -13,6 +13,13 @@ use std::path::Path;
 #[path = "bundle_build.rs"]
 mod build;
 
+/// Bundle schema. 2 adds the full hand model, the certified tempo and all 1024
+/// carrier edges to the fingering certificate.
+pub const BUNDLE_SCHEMA_VERSION: u32 = 2;
+
+/// Hard import bound. Larger files are rejected before they are read.
+pub const IMPORT_LIMIT: u64 = 100 * 1024 * 1024;
+
 pub const BUNDLE_NOTE: &str = "Symbolic C-major R3 carrier, CC BY-SA data, public-domain held-out fiction. Not a claim of hardware validation or pedagogical efficacy.";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -125,21 +132,50 @@ impl DictionaryBundle {
     }
 
     pub fn read(path: &Path) -> Result<Self> {
+        // Bound the read before allocating: a sparse or corrupt file must not be
+        // pulled into memory first.
+        let len = std::fs::metadata(path)?.len();
+        if len > IMPORT_LIMIT {
+            return Err(Error::Validation(format!(
+                "bundle {} exceeds the {IMPORT_LIMIT} byte import limit",
+                path.display()
+            )));
+        }
         let bytes = std::fs::read(path)?;
-        if bytes.len() > 100 * 1024 * 1024 {
-            return Err(Error::Validation(
-                "bundle exceeds 100 MB import limit".into(),
-            ));
+        if bytes.len() as u64 > IMPORT_LIMIT {
+            return Err(Error::Validation(format!(
+                "bundle {} exceeds the {IMPORT_LIMIT} byte import limit",
+                path.display()
+            )));
         }
         let b: DictionaryBundle = serde_json::from_slice(&bytes)
             .map_err(|e| Error::Validation(format!("bundle JSON: {e}")))?;
-        if b.schema_version != 1 {
-            return Err(Error::Validation(format!(
-                "unknown bundle schema {}",
-                b.schema_version
-            )));
+        match b.schema_version {
+            BUNDLE_SCHEMA_VERSION => {}
+            1 => {
+                return Err(Error::Validation(
+                    "bundle schema 1 is obsolete; recompile profiles".into(),
+                ))
+            }
+            other => return Err(Error::Validation(format!("unknown bundle schema {other}"))),
         }
         b.validate_hash()?;
+        Ok(b)
+    }
+
+    /// `read` plus the profile/carrier consistency a caller relies on.
+    pub fn read_checked(path: &Path) -> Result<Self> {
+        let b = Self::read(path)?;
+        let expected = b.carrier.profile_id();
+        if b.profile_id != expected {
+            return Err(Error::Validation(format!(
+                "bundle {} ({}) declares profile {} but its carrier is {}",
+                path.display(),
+                b.bundle_id,
+                b.profile_id,
+                expected
+            )));
+        }
         Ok(b)
     }
 

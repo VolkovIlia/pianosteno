@@ -1,14 +1,16 @@
 //! Deterministic bundle assembly phases: dictionary source build, carrier
 //! certification with fingering, held-out metrics, and canonical hashing.
 
-use super::{CellSnapshot, DictionaryBundle, BUNDLE_NOTE};
+use super::{CellSnapshot, DictionaryBundle, BUNDLE_NOTE, BUNDLE_SCHEMA_VERSION};
 use crate::benchmark::{evaluate, validate_metrics, MetricsReport};
 use crate::corpus::Corpus;
 use crate::dictionary::{self, BuildRequest, BuiltLexicon, Policy};
 use pianosteno_carrier::{Carrier, CarrierKind, CarrierVerification, MutationAudit};
 use pianosteno_engine::{Engine, EngineConfig};
-use pianosteno_fingering::{witness, FingeringCertificate, HandProfile};
-use pianosteno_model::{ContentHash, Digit, Phase, Result};
+use pianosteno_fingering::{
+    edge_witness, witness, CellKey, EdgeWitness, FingeringCertificate, HandProfile,
+};
+use pianosteno_model::{ContentHash, Digit, Error, Phase, Result};
 use pianosteno_stenocode::Lexicon;
 
 pub(super) struct SourceBuild {
@@ -67,16 +69,84 @@ fn snapshot_cells(carrier: &Carrier) -> Vec<CellSnapshot> {
         .collect()
 }
 
+/// Lowest tempo the certificate may fall back to when an edge is infeasible.
+const MIN_CERTIFIED_BPM: u16 = 30;
+
 fn fingerprint(carrier: &Carrier, lexicon: &Lexicon, bpm: u16) -> Result<FingeringCertificate> {
-    let engine = Engine::new(EngineConfig::strict(CarrierKind::R3, bpm), lexicon.clone())?;
+    let profile = HandProfile::adult_medium();
     let mut materialized = Vec::with_capacity(64);
     for p in 0..4u8 {
         for d in 0..16u8 {
             materialized.push(carrier.cell(Phase(p), Digit::new(d)?)?.clone());
         }
     }
-    let score = engine.score_from_cells(&materialized)?;
-    witness(&score, &HandProfile::adult_medium())
+    // Certify at the requested tempo if every edge is feasible there, otherwise
+    // step down and record the tempo actually certified. Never hide an edge.
+    let mut last_error = None;
+    for candidate in (MIN_CERTIFIED_BPM..=bpm).rev() {
+        let engine = Engine::new(
+            EngineConfig::strict(CarrierKind::R3, candidate),
+            lexicon.clone(),
+        )?;
+        let score = match engine.score_from_cells(&materialized) {
+            Ok(s) => s,
+            Err(e) => {
+                last_error = Some(e);
+                continue;
+            }
+        };
+        let mut cert = match witness(&score, &profile) {
+            Ok(c) => c,
+            Err(e) => {
+                last_error = Some(e);
+                continue;
+            }
+        };
+        match all_edges(&engine, carrier, &profile) {
+            Ok(edges) => {
+                cert.edges = edges;
+                cert.certified_bpm = candidate;
+                return Ok(cert);
+            }
+            Err(e) => last_error = Some(e),
+        }
+    }
+    Err(last_error.unwrap_or_else(|| {
+        Error::Validation("no tempo between 30 and the requested bpm certifies every edge".into())
+    }))
+}
+
+/// Every `(phase, digit) -> ((phase+1) % 4, digit)` edge of the carrier graph.
+fn all_edges(
+    engine: &Engine,
+    carrier: &Carrier,
+    profile: &HandProfile,
+) -> Result<Vec<EdgeWitness>> {
+    let slot_us = engine.slot_us();
+    let mut edges = Vec::with_capacity(1024);
+    for phase in 0..4u8 {
+        for digit in 0..16u8 {
+            let from_key = CellKey { phase, digit };
+            let from = carrier.cell(Phase(phase), Digit::new(digit)?)?.clone();
+            for next_digit in 0..16u8 {
+                let next_phase = (phase + 1) % 4;
+                let to_key = CellKey {
+                    phase: next_phase,
+                    digit: next_digit,
+                };
+                let to = carrier
+                    .cell(Phase(next_phase), Digit::new(next_digit)?)?
+                    .clone();
+                let score = engine.score_from_cells(&[from.clone(), to])?;
+                let edge =
+                    edge_witness(from_key, to_key, &score, profile, slot_us).map_err(|e| {
+                        Error::Validation(format!("edge {from_key:?} -> {to_key:?}: {e}"))
+                    })?;
+                edges.push(edge);
+            }
+        }
+    }
+    Ok(edges)
 }
 
 pub(super) fn measure(
@@ -91,7 +161,8 @@ pub(super) fn measure(
         &corpus.heldout_docs(),
         bpm,
         carrier.beats_per_cell(),
-        2000,
+        "document",
+        &corpus.manifest.note,
     )?;
     validate_metrics(&metrics)?;
     Ok(metrics)
@@ -116,7 +187,7 @@ pub(super) fn finalize(parts: BundleParts) -> Result<DictionaryBundle> {
         manifest_hash,
     } = parts;
     let core = (
-        1u32,
+        BUNDLE_SCHEMA_VERSION,
         "R3-C-major-v1",
         CarrierKind::R3,
         seed,
@@ -134,7 +205,7 @@ pub(super) fn finalize(parts: BundleParts) -> Result<DictionaryBundle> {
     let hash = pianosteno_model::canonical_json_hash(&core)?;
     let bundle_id = format!("{}-{}", policy.label(), &hash.to_hex()[..12]);
     Ok(DictionaryBundle {
-        schema_version: 1,
+        schema_version: BUNDLE_SCHEMA_VERSION,
         bundle_id,
         profile_id: "R3-C-major-v1".into(),
         carrier: CarrierKind::R3,

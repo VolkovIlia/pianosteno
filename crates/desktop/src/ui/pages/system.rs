@@ -236,26 +236,16 @@ impl PianoStenoApp {
                     if let Err(e) = self.ime.arm() {
                         self.ui.set_status(StatusKind::Error, e);
                     } else {
-                        self.ui.system_armed = true;
-                        self.release_all_held("");
-                        self.send(pianosteno_engine::SessionCommand::CancelPending);
-                        self.ui.set_status(
-                            StatusKind::Warn,
-                            "Системный ввод включён: локальный документ больше не получает текст.",
-                        );
+                        self.set_system_armed(true);
                     }
                 }
             });
             ui.add_enabled_ui(self.ime.armed, |ui| {
                 if ui.button("Остановить ввод").clicked() {
-                    if let Err(e) = self.ime.disarm() {
-                        self.ui.set_status(StatusKind::Error, e);
+                    match self.ime.disarm() {
+                        Ok(()) => self.set_system_armed(false),
+                        Err(e) => self.ui.set_status(StatusKind::Error, e),
                     }
-                    self.ui.system_armed = false;
-                    self.ui.set_status(
-                        StatusKind::Info,
-                        "Системный ввод остановлен; локальный ввод восстановлен.",
-                    );
                 }
             });
         });

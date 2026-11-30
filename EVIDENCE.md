@@ -235,6 +235,31 @@ moves the active-row fill into `Theme::nav_active` with the prototype's exact
 test asserts both tokens; the gate's functional run passed all 54 desktop lib
 tests.
 
+### U2 arm transition
+
+Task `07da7e2d-bfbe-4e8c-ac50-f456b4336540` measured its baseline first, then
+verified the fix that arms the external sink only after releasing held notes:
+
+| Check | Status |
+|---|---|
+| `dl-size`, `dl-analyze` | PASS |
+| `functional tests` | PASS |
+| `plan: UI focus and expected-note invariants` | PASS |
+| `performance contract`, `approved workload oracle` | PASS |
+
+Paths: `crates/desktop/src/input.rs`, `crates/desktop/src/test_support.rs`,
+`crates/desktop/src/ui/pages/system.rs`, `crates/desktop/tests/u2_arm_order.rs`.
+Receipt:
+`~/.local/state/deadlion/07da7e2d-bfbe-4e8c-ac50-f456b4336540/gate-5d563297-94e7-4f06-8795-13d8ff41941f.json`.
+
+The old code set `system_armed = true` before calling `release_all_held`, so
+every note-off was dropped by `feed_message` and the engine never saw the
+release. `PianoStenoApp::set_system_armed` now releases while the local sink is
+open, cancels only the pending token, then closes the sink. Disarm closes local
+input only after the service acknowledges. The new test drives a held QWERTY
+note through the real worker and asserts the NoteOff record exists before the
+local document is frozen.
+
 ## 8. Performance contract: catalog search
 
 `.performance/catalog-search/contract.json` is structurally validated by

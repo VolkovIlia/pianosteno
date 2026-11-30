@@ -3,7 +3,7 @@
 
 use crate::settings::Settings;
 use crate::ui::shell::Page;
-use crate::PianoStenoApp;
+use crate::{PianoStenoApp, SessionRecord};
 use eframe::egui;
 use pianosteno_midi_io::TransportEvent;
 use pianosteno_model::{
@@ -303,7 +303,22 @@ impl Harness {
     }
 
     pub fn set_system_armed(&mut self, armed: bool) {
-        self.app.ui.system_armed = armed;
+        self.app.set_system_armed(armed);
+    }
+
+    pub fn system_armed(&self) -> bool {
+        self.app.ui.system_armed
+    }
+
+    pub fn note_offs(&self, pitch: u8) -> usize {
+        self.app
+            .records
+            .iter()
+            .filter(|record| {
+                matches!(record, SessionRecord::Midi(event)
+                    if matches!(event.message, MidiMessage::NoteOff { key, .. } if key.get() == pitch))
+            })
+            .count()
     }
 
     pub fn state(&self) -> pianosteno_engine::EngineState {

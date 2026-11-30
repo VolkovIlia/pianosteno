@@ -283,6 +283,27 @@ impl PianoStenoApp {
         );
     }
 
+    /// Arm or disarm the external sink. Arming releases held keys while the
+    /// local sink is still open, so their note-offs reach the engine; only then
+    /// does the flag close local input. Disarming restores it.
+    pub(crate) fn set_system_armed(&mut self, armed: bool) {
+        if armed {
+            self.release_all_held("");
+            self.send(pianosteno_engine::SessionCommand::CancelPending);
+            self.ui.system_armed = true;
+            self.ui.set_status(
+                crate::ui::StatusKind::Warn,
+                "Системный ввод включён: локальный документ больше не получает текст.",
+            );
+        } else {
+            self.ui.system_armed = false;
+            self.ui.set_status(
+                crate::ui::StatusKind::Info,
+                "Системный ввод остановлен; локальный ввод восстановлен.",
+            );
+        }
+    }
+
     pub(crate) fn toggle_pause(&mut self) {
         self.ui.paused = !self.ui.paused;
         if self.ui.paused {

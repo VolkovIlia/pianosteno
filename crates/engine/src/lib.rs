@@ -12,6 +12,7 @@ mod engine;
 mod events;
 mod misc;
 mod score;
+mod session;
 mod state;
 mod text;
 
@@ -23,7 +24,8 @@ use std::sync::Arc;
 
 pub use events::{authorized_cells, events_for_cells};
 pub use misc::{max_bridge_cells, phase_label};
-pub use score::score_for_digits;
+pub use score::{cells_for_digits, hints_from_codec, score_for_cells, score_for_digits};
+pub use session::{RuntimeMetrics, SessionCommand, SessionRuntime};
 pub use state::{EngineConfig, EngineEffect, EngineSnapshot, EngineState, RejectReason};
 pub use text::{apply_simple, effects_to_text};
 
@@ -33,6 +35,7 @@ pub struct Engine {
     decoder: Decoder<'static>,
     codec: Arc<Codec>,
     checkpoint: Option<Decoder<'static>>,
+    checkpoint_cell: Option<u64>,
     state: EngineState,
     lifecycle: Lifecycle,
     origin_us: Micros,

@@ -19,17 +19,69 @@ pub enum EngineState {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum RejectReason {
-    OutOfWindow { slot: i64, deviation_us: i64 },
-    MissingCell { expected: u64, observed: u64 },
-    LateEvent { cell: u64, current: u64 },
-    UnknownSignature { observed: String },
-    DuplicateOnset { slot: u32, pitch: u8 },
-    Decoder { message: String, code: String },
-    Lifecycle { message: String },
+    OutOfWindow {
+        slot: i64,
+        deviation_us: i64,
+    },
+    MissingCell {
+        expected: u64,
+        observed: u64,
+    },
+    LateEvent {
+        cell: u64,
+        current: u64,
+    },
+    UnknownSignature {
+        observed: String,
+    },
+    DuplicateOnset {
+        slot: u32,
+        pitch: u8,
+    },
+    Decoder {
+        message: String,
+        code: String,
+    },
+    Lifecycle {
+        message: String,
+    },
     NoSession,
     AlreadyFinished,
     TempoChangeRequiresBoundary,
     SourceFiltered,
+    /// The musical grid and the text parser disagree; nothing is committed.
+    PhaseMismatch {
+        musical: u8,
+        parser: u8,
+    },
+    /// `max_cells` reached: the session is terminal.
+    SessionLimit {
+        cells: u64,
+    },
+    /// Strict retry cannot rebase: the requested instant precedes the grid.
+    CannotResync {
+        cell: u64,
+        now_us: u64,
+    },
+    /// The transport queue dropped events; the source is untrustworthy.
+    QueueOverflow {
+        source: u16,
+    },
+    /// A sequence number repeated or went backwards.
+    StaleSequence {
+        source: u16,
+        seq: u64,
+        expected: u64,
+    },
+    /// The source stopped delivering (disconnect, driver error).
+    SourceFault {
+        source: u16,
+        message: String,
+    },
+    /// A session command could not be applied (invalid config, bad tempo).
+    Config {
+        message: String,
+    },
 }
 
 impl fmt::Display for RejectReason {
@@ -71,6 +123,19 @@ pub enum EngineEffect {
     },
     RecoveryRequired {
         reason: RejectReason,
+    },
+    /// The pending token was rolled back to `to_cell`; committed text is kept.
+    RolledBack {
+        to_cell: u64,
+        to_phase: u8,
+    },
+    /// `max_cells` reached; the session is terminal and accepts no more cells.
+    SessionLimit {
+        cells: u64,
+    },
+    /// A transport event was dropped because its sequence was not fresh.
+    StaleEvent {
+        seq: u64,
     },
     Snapshot(EngineSnapshot),
 }

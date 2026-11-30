@@ -28,12 +28,26 @@ impl Engine {
     pub(crate) fn pending_effect(&self) -> Vec<EngineEffect> {
         vec![EngineEffect::Pending {
             outline: self.decoder.pending().to_string(),
-            phase: self.decoder.phase(),
+            phase: self.current_phase(),
         }]
     }
 
+    /// Phase the next digit belongs to: the decoder's last token boundary plus
+    /// the digits still buffered in the pending token. This is the musical
+    /// phase of the cell currently being played, and it equals
+    /// `cell_index % 4` in every legal flow.
+    pub(crate) fn current_phase(&self) -> u8 {
+        ((self.decoder.phase() as usize + self.decoder.pending().len()) % 4) as u8
+    }
+
     pub(crate) fn finalize_cell(&mut self, cell: CollectingCell) -> Vec<EngineEffect> {
-        let phase = Phase((cell.index % 4) as u8);
+        // The musical grid and the text parser must agree before any commit.
+        let musical = (cell.index % 4) as u8;
+        let parser = self.current_phase();
+        if musical != parser {
+            return self.reject(RejectReason::PhaseMismatch { musical, parser }, cell.index);
+        }
+        let phase = Phase(musical);
         let sig = cell.signature();
         let observed = cell.observed();
         let Some(digit) = self.carrier.recognize(phase, &sig) else {
@@ -55,11 +69,44 @@ impl Engine {
         observed: String,
     ) -> Vec<EngineEffect> {
         if self.decoder.pending().is_empty() {
+            debug_assert_eq!(cell, self.cell_index);
             self.checkpoint = Some(self.decoder.clone());
+            self.checkpoint_cell = Some(cell);
         }
         match self.decoder.push(digit.to_hex()) {
             Ok(events) => self.commit_accepted(cell, phase, digit, observed, events),
             Err(e) => self.commit_rejected(cell, phase, digit, e.to_string()),
+        }
+    }
+
+    /// Restore the decoder to the token boundary recorded when the pending token
+    /// started. Only the uncommitted cell bookkeeping moves; committed text and
+    /// note history are untouched.
+    pub(crate) fn restore_checkpoint(&mut self) -> Option<u64> {
+        let cp = self.checkpoint.take()?;
+        let cell = self.checkpoint_cell.take().unwrap_or(self.cell_index);
+        self.decoder = cp;
+        if cell < self.cell_index {
+            let rolled = self.cell_index - cell;
+            self.accepted_cells = self.accepted_cells.saturating_sub(rolled);
+            self.cell_index = cell;
+            self.collecting = None;
+            return Some(cell);
+        }
+        Some(cell)
+    }
+
+    /// Roll the pending token back and report the move as a visible effect.
+    pub(crate) fn rollback(&mut self) -> Option<EngineEffect> {
+        let before = self.cell_index;
+        let to_cell = self.restore_checkpoint()?;
+        if to_cell < before {
+            Some(EngineEffect::RolledBack {
+                to_cell,
+                to_phase: self.current_phase(),
+            })
+        } else {
+            None
         }
     }
 
@@ -126,20 +173,32 @@ impl Engine {
     fn finish_accept(&mut self, cell: u64, fx: &mut Vec<EngineEffect>) {
         if self.decoder.pending().is_empty() {
             self.checkpoint = None;
+            self.checkpoint_cell = None;
         }
         self.cell_index = cell + 1;
-        if self.state != EngineState::Finished {
-            if self.cell_index >= self.config.max_cells {
-                fx.push(EngineEffect::Snapshot(self.snapshot()));
-                return;
-            }
+        self.accepted_cells += 1;
+        if self.state == EngineState::Finished {
+            fx.push(EngineEffect::Pending {
+                outline: self.decoder.pending().to_string(),
+                phase: self.current_phase(),
+            });
+            fx.push(EngineEffect::Snapshot(self.snapshot()));
+            return;
+        }
+        if self.cell_index >= self.config.max_cells {
+            self.state = EngineState::Finished;
+            self.collecting = None;
+            fx.push(EngineEffect::SessionLimit {
+                cells: self.cell_index,
+            });
+            fx.push(EngineEffect::StateChanged { state: self.state });
+        } else {
             self.state = EngineState::AwaitCell;
             fx.push(EngineEffect::StateChanged { state: self.state });
         }
-        self.accepted_cells += 1;
         fx.push(EngineEffect::Pending {
             outline: self.decoder.pending().to_string(),
-            phase: self.decoder.phase(),
+            phase: self.current_phase(),
         });
         fx.push(EngineEffect::Snapshot(self.snapshot()));
     }
@@ -152,51 +211,44 @@ impl Engine {
         message: String,
     ) -> Vec<EngineEffect> {
         // Restore the decoder to the token boundary. No guessed text.
-        if let Some(cp) = self.checkpoint.take() {
-            self.decoder = cp;
-        }
+        let mut fx = Vec::new();
+        fx.extend(self.rollback());
         self.rejected_cells += 1;
         let reason = RejectReason::Decoder {
             message,
             code: digit.to_hex().to_string(),
         };
-        let mut fx = vec![
-            EngineEffect::CellRejected {
-                cell,
-                phase: phase.0,
-                reason: reason.clone(),
-                observed: String::new(),
-            },
-            EngineEffect::RecoveryRequired {
-                reason: reason.clone(),
-            },
-        ];
-        self.recovery = Some(reason);
+        self.recovery = Some(reason.clone());
         self.state = EngineState::Recovery;
         self.collecting = None;
+        fx.push(EngineEffect::CellRejected {
+            cell,
+            phase: phase.0,
+            reason: reason.clone(),
+            observed: String::new(),
+        });
+        fx.push(EngineEffect::RecoveryRequired { reason });
         fx.push(EngineEffect::StateChanged { state: self.state });
         fx.push(EngineEffect::Snapshot(self.snapshot()));
         fx
     }
 
     pub(crate) fn reject(&mut self, reason: RejectReason, cell: u64) -> Vec<EngineEffect> {
-        if let Some(cp) = self.checkpoint.take() {
-            self.decoder = cp;
-        }
+        let mut fx = Vec::new();
+        fx.extend(self.rollback());
         self.collecting = None;
         self.rejected_cells += 1;
         self.recovery = Some(reason.clone());
         self.state = EngineState::Recovery;
-        vec![
-            EngineEffect::CellRejected {
-                cell,
-                phase: self.decoder.phase(),
-                reason: reason.clone(),
-                observed: String::new(),
-            },
-            EngineEffect::RecoveryRequired { reason },
-            EngineEffect::StateChanged { state: self.state },
-            EngineEffect::Snapshot(self.snapshot()),
-        ]
+        fx.push(EngineEffect::CellRejected {
+            cell,
+            phase: self.current_phase(),
+            reason: reason.clone(),
+            observed: String::new(),
+        });
+        fx.push(EngineEffect::RecoveryRequired { reason });
+        fx.push(EngineEffect::StateChanged { state: self.state });
+        fx.push(EngineEffect::Snapshot(self.snapshot()));
+        fx
     }
 }

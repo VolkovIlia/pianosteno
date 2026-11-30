@@ -30,6 +30,7 @@ impl Engine {
             decoder,
             codec,
             checkpoint: None,
+            checkpoint_cell: None,
             state: EngineState::Idle,
             lifecycle: Lifecycle::new(),
             origin_us: Micros::ZERO,
@@ -57,12 +58,18 @@ impl Engine {
         &self.config
     }
 
+    /// Restrict accepted sources. Used when the UI switches input hardware; the
+    /// session must be restarted afterwards so the grid origin is explicit.
+    pub fn set_source_filter(&mut self, filter: Option<u16>) {
+        self.config.source_filter = filter;
+    }
+
     pub fn state(&self) -> EngineState {
         self.state
     }
 
     pub fn phase(&self) -> Phase {
-        Phase((self.decoder.phase()) % 4)
+        Phase(self.current_phase())
     }
 
     pub fn cell_index(&self) -> u64 {
@@ -73,6 +80,17 @@ impl Engine {
         self.slot_us
     }
 
+    /// Keys the lifecycle still holds down. A fail-closed fault must release
+    /// every one of them.
+    pub fn sounding_count(&self) -> usize {
+        self.lifecycle.sounding_count()
+    }
+
+    /// Current strict-grid origin (the instant cell 0 would start at).
+    pub fn origin_us(&self) -> Micros {
+        self.origin_us
+    }
+
     pub fn pending_outline(&self) -> &str {
         self.decoder.pending()
     }
@@ -80,7 +98,7 @@ impl Engine {
     pub fn snapshot(&self) -> EngineSnapshot {
         EngineSnapshot {
             state: self.state,
-            phase: self.decoder.phase(),
+            phase: self.current_phase(),
             cell_index: self.cell_index,
             pending: self.decoder.pending().to_string(),
             bpm: self.config.bpm,
@@ -114,6 +132,7 @@ impl Engine {
     pub(crate) fn reset_decoder(&mut self) {
         self.decoder = Decoder::new_owned(Arc::clone(&self.codec), self.config.decode_mode);
         self.checkpoint = None;
+        self.checkpoint_cell = None;
     }
 
     pub(crate) fn cell_duration_us(&self) -> u64 {
@@ -141,7 +160,7 @@ impl Engine {
     fn finished_rejection(&self) -> Vec<EngineEffect> {
         vec![EngineEffect::CellRejected {
             cell: self.cell_index,
-            phase: self.decoder.phase(),
+            phase: self.current_phase(),
             reason: RejectReason::AlreadyFinished,
             observed: String::new(),
         }]
@@ -217,13 +236,30 @@ impl Engine {
         effects
     }
 
-    /// Explicit retry after a rejected cell. Re-bases the strict grid at `now`
-    /// without changing the musical phase or committed text.
+    /// Explicit retry after a rejected cell. In strict mode the grid is rebased
+    /// so the current cell starts exactly at `now`; the musical phase and
+    /// committed text never change. Elastic mode keeps its own origin.
     pub fn retry(&mut self, now: Micros) -> Vec<EngineEffect> {
         if self.state != EngineState::Recovery {
             return Vec::new();
         }
-        self.origin_us = now;
+        if self.config.timing == TimingMode::Strict {
+            let cell_us = self.cell_duration_us();
+            let Some(back) = self.cell_index.checked_mul(cell_us) else {
+                return self.fault(RejectReason::CannotResync {
+                    cell: self.cell_index,
+                    now_us: now.0,
+                });
+            };
+            if now.0 < back {
+                return self.fault(RejectReason::CannotResync {
+                    cell: self.cell_index,
+                    now_us: now.0,
+                });
+            }
+            self.origin_us = Micros(now.0 - back);
+        }
+        self.pending_count_in = false;
         self.collecting = None;
         self.recovery = None;
         self.state = EngineState::AwaitCell;
@@ -233,18 +269,48 @@ impl Engine {
         ]
     }
 
-    /// Abort a pending prefix. This is a *new explicit action*, not a rollback
-    /// of notes: the decoder is restored to the token boundary and the session
-    /// stays usable. Text from earlier tokens is untouched.
-    pub fn cancel_pending(&mut self) -> Vec<EngineEffect> {
-        if let Some(cp) = self.checkpoint.take() {
-            self.decoder = cp;
+    /// Fail-closed primitive: roll the pending token back, release held notes,
+    /// and park the session in `Recovery`. Committed text is never rolled back.
+    pub fn fault(&mut self, reason: RejectReason) -> Vec<EngineEffect> {
+        let mut fx = Vec::new();
+        fx.extend(self.rollback());
+        self.collecting = None;
+        match self.config.source_filter {
+            Some(source) => {
+                self.lifecycle.clear_source(source);
+            }
+            None => {
+                for source in 0..=2u16 {
+                    self.lifecycle.clear_source(source);
+                }
+            }
         }
+        self.rejected_cells += 1;
+        self.recovery = Some(reason.clone());
+        self.state = EngineState::Recovery;
+        fx.push(EngineEffect::RecoveryRequired { reason });
+        fx.push(EngineEffect::StateChanged { state: self.state });
+        fx.push(EngineEffect::Snapshot(self.snapshot()));
+        fx
+    }
+
+    /// Abort a pending prefix. This is a *new explicit action*, not a rollback
+    /// of notes: the decoder and cell index return to the token boundary and the
+    /// session stays usable. Text from earlier tokens is untouched.
+    pub fn cancel_pending(&mut self) -> Vec<EngineEffect> {
+        if self.state == EngineState::Finished {
+            return Vec::new();
+        }
+        let mut fx = Vec::new();
+        fx.extend(self.rollback());
         self.collecting = None;
         if self.state == EngineState::Recovery {
             self.state = EngineState::AwaitCell;
+            self.recovery = None;
+            fx.push(EngineEffect::StateChanged { state: self.state });
         }
-        vec![EngineEffect::Snapshot(self.snapshot())]
+        fx.push(EngineEffect::Snapshot(self.snapshot()));
+        fx
     }
 
     /// Full musical reset. Committed text is not rolled back. Phase returns 0.
@@ -254,6 +320,7 @@ impl Engine {
         self.origin_us = now;
         self.collecting = None;
         self.recovery = None;
+        self.pending_count_in = false;
         self.state = EngineState::AwaitCell;
         self.lifecycle = Lifecycle::new();
         vec![
@@ -275,16 +342,7 @@ impl Engine {
     /// List currently available next digits/hints for the UI. This is read-only
     /// and does not alter the decoder.
     pub fn next_hints(&self, limit: usize) -> Vec<String> {
-        let mut out = Vec::new();
-        for (code, literal) in self.codec.literals() {
-            if !literal.is_empty() {
-                out.push(format!("{code} {literal}"));
-            }
-            if out.len() >= limit {
-                break;
-            }
-        }
-        out
+        crate::hints_from_codec(&self.codec, limit)
     }
 
     /// Materialize a digit stream into cells with this engine's carrier.

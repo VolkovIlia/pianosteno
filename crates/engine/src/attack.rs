@@ -70,8 +70,13 @@ impl Engine {
     /// Finalize the previous cell and open a fresh elastic cell at this attack;
     /// reference cells always begin with the bass at slot 0.
     fn start_cell_at_attack(&mut self, t: Micros, pitch: u8) -> Vec<EngineEffect> {
-        let cell = self.collecting.take().unwrap();
+        let Some(cell) = self.collecting.take() else {
+            return Vec::new();
+        };
         let mut fx = self.finalize_cell(cell);
+        if self.state != EngineState::AwaitCell {
+            return fx;
+        }
         let mut next = CollectingCell::new(self.cell_index, t);
         next.onsets.insert((0, pitch), 1);
         self.collecting = Some(next);
@@ -122,10 +127,9 @@ impl Engine {
         let mut fx = Vec::new();
         if let Some(cell) = self.collecting.take() {
             fx.extend(self.finalize_cell(cell));
-            if self.state == EngineState::Recovery {
+            if self.state != EngineState::AwaitCell {
                 return fx;
             }
-            fx.extend(self.pending_effect());
         }
         if cell_idx != self.cell_index {
             let reason = RejectReason::MissingCell {
@@ -143,6 +147,9 @@ impl Engine {
     }
 
     fn extend_current_cell(&mut self, origin: Micros, slot: u32, pitch: u8) -> Vec<EngineEffect> {
+        if matches!(self.state, EngineState::Recovery | EngineState::Finished) {
+            return Vec::new();
+        }
         if self.collecting.is_none() {
             self.collecting = Some(CollectingCell::new(self.cell_index, origin));
         }

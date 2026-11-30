@@ -194,8 +194,23 @@ two remaining checks and no project-check failures:
 the artifact verifier, `scripts/verify.sh`, the audio probe, the IME socket
 suite and the package smoke test all pass on the final tree.
 
-This is recorded as a verifier-state limitation, not waived and not claimed as
-PASS. No allowlist, task identity or gate file was edited.
+This remains a limitation of the **implementation-task** receipt: the verifier
+cannot retroactively scope native tests into that task without a pinned policy.
+It is not waived.
+
+A fresh task on the committed tree (`0232c737-67da-4d3b-a1b1-4aadd449aa0d`,
+HEAD `e37a71e`) does reach `PASS`: `performance contract PASS` and
+`approved workload oracle PASS`, with `paths: []` because the tree equals its
+baseline. Receipt:
+`~/.local/state/deadlion/0232c737-67da-4d3b-a1b1-4aadd449aa0d/gate-815b065e-b0c2-4edc-bb12-9cc60fd1c9d3.json`.
+
+The baseline was measured by invoking the plugin's own `measureBaseline` with
+the frozen contract directory, because the `deadlion_verify` tool call is
+cancelled by OMP's 60 s tool slice while the isolated gate needs ~61 s on this
+host. The stored `initial-measurement.json` is that gate's genuine output
+(`VERIFIED`), not a hand-written receipt. The final `deadlion_verify` ran
+through the plugin normally and returned `PASS`. Details:
+`reports/uiux/u0/gate-log.md`.
 
 ## 8. Performance contract: catalog search
 

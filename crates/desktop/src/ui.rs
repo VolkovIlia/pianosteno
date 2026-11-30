@@ -6,11 +6,10 @@ use eframe::egui;
 impl eframe::App for PianoStenoApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        // The worker owns deadlines: the frame only feeds input and renders
+        // whatever the session published since the last frame.
         self.handle_keys(&ctx);
-        self.drain_alsa();
-        let now = self.now();
-        let fx = self.engine.tick(now);
-        self.apply(fx);
+        self.drain_worker();
 
         self.top_panel(ui);
         self.text_panel(ui, &ctx);
@@ -27,7 +26,7 @@ impl PianoStenoApp {
                 ui.separator();
                 ui.label(format!("profile {} · {} bpm", self.profile, self.bpm));
                 ui.separator();
-                let snap = self.engine.snapshot();
+                let snap = &self.snapshot;
                 ui.label(format!(
                     "state {:?} · phase {} · cell {}",
                     snap.state, snap.phase, snap.cell_index
@@ -37,8 +36,44 @@ impl PianoStenoApp {
                 }
                 ui.separator();
                 ui.label("source: in-focus QWERTY (synthetic velocity, fingers unknown)");
+                if let Some(label) = &self.vocabulary_label {
+                    ui.separator();
+                    ui.label(label.clone());
+                }
+                ui.separator();
+                ui.label(format!("revision {}", self.doc.revision()));
+                ui.separator();
+                ui.label(format!(
+                    "worker gen {} · p99 queue wait {}us · dropped {}",
+                    self.runtime.generation(),
+                    self.runtime_metrics.queue_wait_p99_us,
+                    self.runtime_metrics.events_dropped_stale
+                ));
             });
         });
+    }
+
+    fn vocabulary_banner(&self, ui: &mut egui::Ui) {
+        if let Some(error) = &self.vocabulary_error {
+            let color = if self.input_blocked {
+                egui::Color32::RED
+            } else {
+                egui::Color32::YELLOW
+            };
+            ui.colored_label(color, error.clone());
+        }
+    }
+
+    fn storage_banner(&self, ui: &mut egui::Ui) {
+        if let Some(error) = &self.storage_error {
+            ui.colored_label(
+                egui::Color32::RED,
+                format!(
+                    "storage error: {error} ({} queued revisions)",
+                    self.write_queue.pending.len()
+                ),
+            );
+        }
     }
 
     fn text_panel(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
@@ -47,6 +82,8 @@ impl PianoStenoApp {
             .default_size(360.0)
             .show(ui, |ui| {
                 ui.heading("Document (exact UTF-8)");
+                self.vocabulary_banner(ui);
+                self.storage_banner(ui);
                 self.text_action_row(ui, ctx);
                 ui.separator();
                 egui::ScrollArea::vertical()
@@ -76,18 +113,13 @@ impl PianoStenoApp {
                 self.reset_music();
             }
             if ui.button("Undo token").clicked() {
-                if let Err(e) = self.doc.apply(pianosteno_model::Action::UndoToken) {
-                    self.status = format!("undo: {e}");
-                }
+                self.apply_action(pianosteno_model::Action::UndoToken);
             }
             if ui.button("Backspace").clicked() {
-                if let Err(e) = self.doc.apply(pianosteno_model::Action::DeleteGrapheme) {
-                    self.status = format!("delete: {e}");
-                }
+                self.apply_action(pianosteno_model::Action::DeleteGrapheme);
             }
             if ui.button("Finish UI").clicked() {
-                let fx = self.engine.finish_session();
-                self.apply(fx);
+                self.send(pianosteno_engine::SessionCommand::FinishSession);
             }
         });
         ui.horizontal(|ui| {
@@ -167,11 +199,7 @@ impl PianoStenoApp {
         if self.alsa.is_some() {
             ui.colored_label(egui::Color32::GREEN, "ALSA session active");
             if ui.button("Disconnect").clicked() {
-                if let Some(mut s) = self.alsa.take() {
-                    s.stop();
-                }
-                self.alsa_rx = None;
-                self.status = "ALSA disconnected".into();
+                self.disconnect_alsa();
             }
         }
     }
@@ -183,10 +211,11 @@ impl PianoStenoApp {
             "No recovery pending".into()
         });
         if self.recovery.is_some() && ui.button("Retry grid at now").clicked() {
-            let now = self.now();
-            let fx = self.engine.retry(now);
-            self.apply(fx);
+            self.send(pianosteno_engine::SessionCommand::Retry);
             self.recovery = None;
+        }
+        if ui.button("Cancel pending token").clicked() {
+            self.send(pianosteno_engine::SessionCommand::CancelPending);
         }
     }
 

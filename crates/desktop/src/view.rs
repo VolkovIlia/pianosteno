@@ -5,7 +5,7 @@ use eframe::egui;
 
 impl PianoStenoApp {
     pub(crate) fn draw_current_cell(&self, ui: &mut egui::Ui) {
-        let snap = self.engine.snapshot();
+        let snap = &self.snapshot;
         ui.horizontal(|ui| {
             ui.label(format!("phase {}", snap.phase));
             let (label, function) =

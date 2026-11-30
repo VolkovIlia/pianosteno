@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn manual_clock_has_no_wall_time() {
-    let mut c = ManualClock::new();
+    let c = ManualClock::new();
     assert_eq!(c.now_us(), Micros::ZERO);
     c.advance(Micros(250_000));
     assert_eq!(c.now_us().0, 250_000);

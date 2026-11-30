@@ -2,32 +2,47 @@
 //! All conversions reject non-finite or non-positive tempo inputs before division (checked).
 
 use crate::{Clock, Micros};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// A manually advanced clock. Replay tests set this explicitly so no wall
 /// clock is consulted anywhere in the pipeline.
-#[derive(Debug, Default, Clone)]
+///
+/// The instant is atomic so a shared handle (`Arc<ManualClock>`) can still be
+/// advanced from the test thread while the session runtime reads it.
+#[derive(Debug, Default)]
 pub struct ManualClock {
-    now: Micros,
+    now: AtomicU64,
+}
+
+impl Clone for ManualClock {
+    fn clone(&self) -> Self {
+        Self {
+            now: AtomicU64::new(self.now.load(Ordering::SeqCst)),
+        }
+    }
 }
 
 impl ManualClock {
     pub fn new() -> Self {
-        Self { now: Micros::ZERO }
+        Self::default()
     }
     pub fn at(now: Micros) -> Self {
-        Self { now }
+        Self {
+            now: AtomicU64::new(now.0),
+        }
     }
-    pub fn set(&mut self, now: Micros) {
-        self.now = now;
+    pub fn set(&self, now: Micros) {
+        self.now.store(now.0, Ordering::SeqCst);
     }
-    pub fn advance(&mut self, delta: Micros) {
-        self.now = self.now.saturating_add(delta);
+    pub fn advance(&self, delta: Micros) {
+        let next = Micros(self.now.load(Ordering::SeqCst)).saturating_add(delta);
+        self.now.store(next.0, Ordering::SeqCst);
     }
 }
 
 impl Clock for ManualClock {
     fn now_us(&self) -> Micros {
-        self.now
+        Micros(self.now.load(Ordering::SeqCst))
     }
 }
 

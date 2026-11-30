@@ -12,12 +12,15 @@ pub mod smf;
 #[cfg(target_os = "linux")]
 pub mod alsa;
 
-pub use queue::{bounded_queue, EventReceiver, EventSender, QueueMetrics, TransportEvent};
+pub use queue::{
+    bounded_queue, EventReceiver, EventSender, QueueMetrics, TransportEvent, SOURCE_ALSA,
+    SOURCE_QWERTY, SOURCE_REPLAY,
+};
 pub use qwerty::{QwertyEvent, QwertyKey, QwertySource};
 pub use replay::{ReplayBuildConfig, ReplayFixture, ReplayHeader, ReplayLine};
 pub use smf::{read_smf, read_smf_bytes, write_score_smf, SmfData};
 
-use pianosteno_model::{Result, SourceCaps, SourceId};
+use pianosteno_model::{Clock, Result, SourceCaps, SourceId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -95,8 +98,12 @@ impl AlsaInput {
             display_name: "PianoSteno virtual ALSA input".into(),
         }
     }
-    pub fn open(&self, sink: EventSender, origin_us: u64) -> Result<alsa::AlsaSession> {
-        alsa::open_input(self.target, sink, origin_us)
+    pub fn open(
+        &self,
+        sink: EventSender,
+        clock: std::sync::Arc<dyn Clock>,
+    ) -> Result<alsa::AlsaSession> {
+        alsa::open_input(self.target, sink, clock)
     }
 }
 

@@ -42,8 +42,10 @@ pub fn monitor(port: &str, seconds: u64, json_out: bool) -> Result<(), String> {
             ))
         };
         let (tx, mut rx) = pianosteno_midi_io::bounded_queue(4096);
+        let clock: std::sync::Arc<dyn pianosteno_model::Clock> =
+            std::sync::Arc::new(pianosteno_model::SystemClock::new());
         let mut session =
-            pianosteno_midi_io::alsa::open_input(target, tx, 0).map_err(|e| e.to_string())?;
+            pianosteno_midi_io::alsa::open_input(target, tx, clock).map_err(|e| e.to_string())?;
         let start = std::time::Instant::now();
         let mut seen = 0usize;
         while start.elapsed().as_secs() < seconds {

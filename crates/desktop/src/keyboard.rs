@@ -31,7 +31,7 @@ impl PianoStenoApp {
         self.score
             .as_ref()
             .map(|s| {
-                let cell = self.engine.snapshot().cell_index;
+                let cell = self.snapshot.cell_index;
                 s.notes
                     .iter()
                     .filter(|n| n.slot as u64 / s.slots_per_cell as u64 == cell)

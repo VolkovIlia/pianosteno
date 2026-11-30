@@ -5,12 +5,11 @@ use super::ffi::{
     AlsaLib, SeqEvent, SND_SEQ_NONBLOCK, SND_SEQ_OPEN_INPUT, SND_SEQ_PORT_CAP_SUBS_WRITE,
     SND_SEQ_PORT_CAP_WRITE, SND_SEQ_PORT_TYPE_APPLICATION, SND_SEQ_PORT_TYPE_MIDI_GENERIC,
 };
-use crate::queue::{EventSender, TransportEvent};
-use pianosteno_model::{Error, Micros, Result, Sequence, SourceCaps, SourceId, SourceIdRef};
+use crate::queue::{EventSender, TransportEvent, SOURCE_ALSA};
+use pianosteno_model::{Clock, Error, Result, Sequence, SourceCaps, SourceId, SourceIdRef};
 use std::ffi::{c_int, c_void, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
 
 /// A live ALSA input session. `target = None` creates our own virtual port that
 /// VMPK or another app can connect to.
@@ -47,7 +46,7 @@ impl Drop for AlsaSession {
 pub fn open_input(
     target: Option<(u8, u8)>,
     sink: EventSender,
-    origin_us: u64,
+    clock: Arc<dyn Clock>,
 ) -> Result<AlsaSession> {
     // Validate library and target before spawning so the caller gets a
     // synchronous error.
@@ -68,7 +67,7 @@ pub fn open_input(
     let join = std::thread::Builder::new()
         .name("pianosteno-alsa".into())
         .spawn(move || {
-            if let Err(e) = run_input(target, sink, stop_thread, origin_us, &thread_id) {
+            if let Err(e) = run_input(target, sink, stop_thread, clock, &thread_id) {
                 eprintln!("ALSA input stopped: {e}");
             }
         })
@@ -85,7 +84,7 @@ fn run_input(
     target: Option<(u8, u8)>,
     sink: EventSender,
     stop: Arc<AtomicBool>,
-    _origin_us: u64,
+    clock: Arc<dyn Clock>,
     id: &SourceId,
 ) -> Result<()> {
     let lib = AlsaLib::load()?;
@@ -98,7 +97,7 @@ fn run_input(
                 return Err(e);
             }
         };
-        let result = poll_events(&lib, seq, &sink, &stop, id);
+        let result = poll_events(&lib, seq, &sink, &stop, clock, id);
         (lib.delete_port)(seq, port);
         (lib.close)(seq);
         result
@@ -154,10 +153,10 @@ unsafe fn poll_events(
     seq: *mut c_void,
     sink: &EventSender,
     stop: &AtomicBool,
+    clock: Arc<dyn Clock>,
     id: &SourceId,
 ) -> Result<()> {
     let client_id = (lib.client_id)(seq);
-    let start = Instant::now();
     let mut seqno = 0u64;
     while !stop.load(Ordering::Relaxed) {
         let mut ev: *mut SeqEvent = std::ptr::null_mut();
@@ -165,11 +164,13 @@ unsafe fn poll_events(
         if rc >= 0 {
             if !ev.is_null() {
                 if let Some(msg) = convert_event(&*ev) {
+                    // Every event is stamped on the shared monotonic clock at
+                    // receipt. ALSA's own timestamps are diagnostics only.
                     if sink
                         .try_push(TransportEvent {
-                            t_us: event_time(&*ev, start),
+                            t_us: clock.now_us(),
                             seq: Sequence(seqno),
-                            source: SourceIdRef(0),
+                            source: SourceIdRef(SOURCE_ALSA),
                             message: msg,
                         })
                         .is_err()
@@ -185,6 +186,9 @@ unsafe fn poll_events(
             std::thread::sleep(std::time::Duration::from_micros(500));
         } else {
             let e = lib.error(rc);
+            // A dead input is a latched fault: the consumer must resynchronize
+            // explicitly instead of treating the silence as a pause.
+            sink.fault(format!("ALSA input stopped: {e}"));
             return Err(Error::Midi(format!(
                 "ALSA input error: {e} (client {client_id}, {id})"
             )));
@@ -193,10 +197,15 @@ unsafe fn poll_events(
     Ok(())
 }
 
-fn event_time(ev: &SeqEvent, start: Instant) -> Micros {
-    if ev.flags & 1 != 0 {
-        Micros(ev.time_sec as u64 * 1_000_000 + ev.time_nsec as u64 / 1000)
-    } else {
-        Micros(start.elapsed().as_micros() as u64)
-    }
+/// ALSA's hardware stamp, kept for diagnostics only. It is never used as an
+/// event time: the shared monotonic clock stamps every event at receipt.
+#[cfg(test)]
+pub(crate) fn alsa_stamp(ev: &SeqEvent) -> Option<(u64, u64)> {
+    (ev.flags & 1 != 0).then_some((ev.time_sec as u64, ev.time_nsec as u64))
+}
+
+/// The microsecond value the engine would see for this event.
+#[cfg(test)]
+pub(crate) fn receipt_time(clock: &dyn Clock, _ev: &SeqEvent) -> pianosteno_model::Micros {
+    clock.now_us()
 }

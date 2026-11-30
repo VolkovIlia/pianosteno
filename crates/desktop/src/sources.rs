@@ -1,24 +1,13 @@
 //! ALSA sessions, port discovery, and score export actions.
 
 use crate::PianoStenoApp;
+use pianosteno_midi_io::{alsa, bounded_queue, SOURCE_ALSA, SOURCE_QWERTY};
+use pianosteno_model::{SourceCaps, SourceIdRef};
 use std::path::PathBuf;
 
 impl PianoStenoApp {
-    pub(crate) fn drain_alsa(&mut self) {
-        let (evs, overflow) = match &mut self.alsa_rx {
-            Some(rx) => (rx.drain(256), rx.overflowed()),
-            None => return,
-        };
-        for ev in evs {
-            self.replay_log.push(ev);
-            let fx = self.engine.step(ev);
-            self.apply(fx);
-        }
-        if overflow {
-            self.status = "ALSA queue overflow: resync required; no silent text commit".into();
-        }
-    }
-
+    /// Open a real ALSA input and hand it to a fresh worker. The previous
+    /// session is stopped and joined first, so two sources never run at once.
     pub(crate) fn connect_alsa(&mut self) {
         let (client, port) = match parse_port(&self.port_input) {
             Ok(pair) => pair,
@@ -27,19 +16,40 @@ impl PianoStenoApp {
                 return;
             }
         };
-        let (tx, rx) = pianosteno_midi_io::bounded_queue(4096);
-        match pianosteno_midi_io::alsa::open_input(Some((client, port)), tx, self.now().0) {
-            Ok(s) => {
-                self.alsa = Some(s);
-                self.alsa_rx = Some(rx);
-                self.status = format!("ALSA connected to {client}:{port}");
+        let (tx, rx) = bounded_queue(4096);
+        match alsa::open_input(Some((client, port)), tx, self.clock.clone()) {
+            Ok(session) => {
+                let caps = session.caps();
+                match self.start_session(SourceIdRef(SOURCE_ALSA), caps, Some(rx)) {
+                    Ok(()) => {
+                        self.alsa = Some(session);
+                        self.status = format!(
+                            "ALSA connected to {client}:{port}; music session reset; text preserved"
+                        );
+                    }
+                    Err(e) => {
+                        let mut session = session;
+                        session.stop();
+                        self.status = format!("ALSA session: {e}");
+                    }
+                }
             }
             Err(e) => self.status = format!("ALSA: {e}"),
         }
     }
 
+    pub(crate) fn disconnect_alsa(&mut self) {
+        if let Some(mut s) = self.alsa.take() {
+            s.stop();
+        }
+        match self.start_session(SourceIdRef(SOURCE_QWERTY), SourceCaps::qwerty(), None) {
+            Ok(()) => self.status = "ALSA disconnected; QWERTY session restarted".into(),
+            Err(e) => self.status = format!("source switch: {e}"),
+        }
+    }
+
     pub(crate) fn list_ports(&mut self) {
-        match pianosteno_midi_io::alsa::list_ports() {
+        match alsa::list_ports() {
             Ok(ps) => {
                 self.ports = ps.into_iter().map(describe_port).collect();
                 self.status = format!("{} ports", self.ports.len());
@@ -70,7 +80,7 @@ fn parse_port(text: &str) -> Result<(u8, u8), &'static str> {
     Ok((client, port))
 }
 
-fn describe_port(p: pianosteno_midi_io::alsa::AlsaPort) -> String {
+fn describe_port(p: alsa::AlsaPort) -> String {
     format!(
         "{}  {} / {}  cap={:#x}",
         p.address(),

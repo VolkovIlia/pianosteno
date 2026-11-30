@@ -259,7 +259,7 @@ fn canonicalize_numbers(v: &mut serde_json::Value) {
 
 /// Wall-clock source. Core logic only sees this trait so tests can use a
 /// deterministic virtual clock.
-pub trait Clock {
+pub trait Clock: Send + Sync {
     fn now_us(&self) -> Micros;
 }
 

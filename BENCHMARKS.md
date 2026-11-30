@@ -70,3 +70,48 @@ Bundle files are ~6.4 MB each because they embed the 25,141-entry lexicon, 64 ce
 | Content hash | `ecdfdc3c04539e3a2ac0302bf9d7c61237bace50b8c9fe0568b194be65c48cca` |
 
 `music-scan` run: ~11 s including loading and checksumming 50 JSONL files. This corpus is Lieder for note/voice statistics, not a graded piano method or human performance.
+
+## Scale measurements (0.2.0, measured with `pianosteno-cli scale-bench --check`)
+
+Command:
+
+```bash
+cargo run --release -p pianosteno-cli -- scale-bench --cells 1000,10000,100000 --check
+```
+
+|cells|journal µs|cells/s|encode+decode µs|cells/s|score append µs|cells/s|notes|round-trip|
+|---:|---:|---:|---:|---:|---:|---:|---:|---|
+|1 000|2 092|478 011|697|1 434 720|847|1 180 638|8 500|true|
+|10 000|20 745|482 044|6 688|1 495 215|3 979|2 513 194|85 000|true|
+|100 000|207 006|483 078|23 528|4 250 255|37 094|2 695 854|850 000|true|
+
+Reading the numbers: journal throughput is flat across a 100× size increase
+(478k → 483k entries/s), so applying entries is linear in the number of entries.
+Score notes grow exactly 8.5× per cell (a cell yields 8–9 notes), and the
+per-cell append cost stays constant, which is the property that replaced the
+previous full-score rebuild on every accepted cell. `--check` also asserts the
+encoder is deterministic, the production decoder returns the exact text, and the
+journal and score counts equal the requested size at every step.
+
+What is **not** measured here: the incremental dictionary-boundary optimizer
+(`dictionary_optimize`) is still rebuilt per iteration; its rewrite and its
+operation-count assertions remain open in T9. No hardware timings are implied.
+
+## Bundle compile time (optimizer delta)
+
+`pianosteno-cli compile --root . --out profiles --seed 42 --iterations 3000 --bpm 72`:
+
+|Version|Wall time|Result|
+|---|---|---|
+|before incremental boundary deltas|186 s|bundle `a0f814f7…`, 1024 certified edges|
+|after incremental boundary deltas|11.7 s|same bundle id `a0f814f7…` and the same 25,351 entries, 1024 certified edges|
+
+The optimizer now caches each code's `(center, span)` descriptor once and
+re-evaluates only the bigrams incident to the two swapped words. In debug and
+test builds it asserts after every accepted swap that the incremental total
+equals a full recomputation; because the delta is exact, the accepted-swap
+sequence — and therefore the lexicon and the canonical bundle id — is unchanged.
+The reported `transition_cost_after` can differ in the last float bits because the
+running total is accumulated as deltas; the canonical hash rounds to 1e-6, so the
+bundle id is stable. That identity is the correctness evidence for the
+optimization, not the speedup alone.

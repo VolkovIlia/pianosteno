@@ -1,0 +1,29 @@
+{
+  "checks": {
+    "exhaustive_unicode": {
+      "exit": 0
+    },
+    "package": {
+      "exit": 0
+    },
+    "validate_bundle": {
+      "exit": 0
+    },
+    "verify_harmony": {
+      "exit": 0
+    },
+    "verify_package": {
+      "exit": 0
+    },
+    "verify_profile_p2": {
+      "exit": 0
+    },
+    "verify_profile_r3": {
+      "exit": 0
+    },
+    "workspace_tests": {
+      "exit": 0
+    }
+  },
+  "git": "1d0d329fea3a079524e7c9f8599156f6d70614d3"
+}

@@ -10,5 +10,8 @@ cargo test --release -p pianosteno-stenocode --test exhaustive -- --ignored
 cargo run --release -p pianosteno-cli -- verify-profile --profile P2 >/dev/null
 cargo run --release -p pianosteno-cli -- verify-profile --profile R3 >/dev/null
 cargo run --release -p pianosteno-cli -- verify-harmony >/dev/null
-cargo run --release -p pianosteno-cli -- validate-bundle --bundle profiles/transition_aware_swap-6da30aa94c25.json >/dev/null
+BUNDLE="$(scripts/selected_bundle.sh)"
+cargo run --release -p pianosteno-cli -- validate-bundle --bundle "$BUNDLE" >/dev/null
+mkdir -p reports
+python3 scripts/write_verify_receipt.py
 echo "all checks passed"

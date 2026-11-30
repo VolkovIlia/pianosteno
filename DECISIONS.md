@@ -28,3 +28,29 @@ Date: 2026-11-29. This file records decisions actually implemented in this works
 
 | D-015 | Practice evidence is recorded only from observed cell acceptance (PitchAccuracy/Rhythm); technique skills require teacher/camera evidence. | Avoids claiming finger/posture learning from MIDI. | Validated external evidence is available. |
 | D-016 | Desktop autosaves exact document revisions to local SQLite (`target/pianosteno.sqlite`), exports text and replay JSONL; release bundle is built by `scripts/package.sh`. | Crash recovery and reproducible handoff without telemetry. | A packaged installer or synced storage is approved. |
+
+## 0.2.0 decisions
+
+- **Rollback semantics.** Only the pending token and its uncommitted cell
+  bookkeeping roll back; committed text and note history never do. The musical
+  phase is recomputed as `decoder.phase() + pending.len()`, because the decoder
+  advances its own phase only at token boundaries.
+- **Worker ownership.** The desktop GUI never calls `tick`. A worker thread owns
+  the `SessionRuntime`, the shared `Clock`, sequence freshness and the score; the
+  GUI renders published snapshots and appends score deltas.
+- **Replay schema 2.** The timeline records semantic commands (retry, reset,
+  tempo, source switch, editor actions) alongside MIDI, and applies them in time
+  order. Schema 1 files still parse with documented defaults.
+- **Hash-chain journal.** Each entry commits to the previous head plus the action
+  JSON and both text lengths; the full text is hashed only for content identity.
+  `Storage::verify_journal` replays the chain.
+- **Bundle schema 2.** The fingering certificate carries the full hand model, the
+  certified tempo and all 1024 carrier edges. Schema 1 bundles are rejected with
+  "recompile profiles".
+- **Storage schema 4.** Documents gain `mode` and `literal_mode`; the migration
+  adds columns instead of dropping text.
+- **Vocabulary pinning.** `profiles/manifest.json` `selected` is the only
+  resolution path; the desktop verifies the file's SHA-256 and blocks input when
+  it cannot.
+- **Version 0.2.0.** Breaking artifact schemas: bundles 2, replay 2, storage 4.
+  Score schema stays 1.

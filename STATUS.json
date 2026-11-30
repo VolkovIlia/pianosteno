@@ -1,94 +1,27 @@
 {
-  "schema_version": 1,
-  "date": "2026-11-29",
-  "product_state": "R0 research prototype; not release-ready; no hardware/human efficacy claims",
-  "workspace": "Rust stable workspace, 12 crates, AGPL-3.0-or-later",
-  "stages": {
-    "P0": {
-      "status": "PASS",
-      "scope": "oracle parity, exact Unicode, prefix codec, carriers, graph/mutation certificates"
-    },
-    "P1": {
-      "status": "PARTIAL",
-      "scope": "VMPK\u2192ALSA\u2192Rust event stream PASS, replay/QWERTY/engine/desktop PASS; full VMPK cell transcript, callback p99 and FP-10 NOT_RUN"
-    },
-    "P2": {
-      "status": "PASS",
-      "scope": "symbolic harmony and fingering validators + certificates; teacher review NOT_RUN"
-    },
-    "P3": {
-      "status": "PASS",
-      "scope": "licensed FrequencyWords + 5 PD chapters; new 50-piece CC0 OpenScore Lieder corpus (45,313 notes, 38 composers); three dictionary policies and held-out metrics"
-    },
-    "P4": {
-      "status": "PARTIAL",
-      "scope": "practice scheduler UI, MIDI-derived pitch/rhythm evidence, SQLite exact-document recovery, text/replay export; human pilot NOT_RUN"
-    },
-    "P5": {
-      "status": "PARTIAL",
-      "scope": "local release package verified; system IME, hardware, teacher and human validation NOT_RUN"
-    }
+  "bundle": {
+    "bundle_id": "transition_aware_swap-a0f814f7369a",
+    "file": "transition_aware_swap-a0f814f7369a.json",
+    "sha256": "ace411fdfda67b84a87226e34c7659e64a4ba2e350319cbb7ba54bb0577f5283"
   },
-  "gates": {
-    "A01": "PASS",
-    "A02": "PASS",
-    "A03": "PASS",
-    "A04": "PASS",
-    "A05": "PASS",
-    "A06": "PASS",
-    "A07": "PASS",
-    "A08": "PASS",
-    "A09": "PASS",
-    "A10": "PASS",
-    "A11": "PASS",
-    "A12": "PASS",
-    "B01": "PARTIAL",
-    "B02": "PASS",
-    "B03": "PASS",
-    "B04": "PASS",
-    "B05": "NOT_RUN",
-    "B06": "NOT_RUN",
-    "B07": "PARTIAL",
-    "B08": "PASS",
-    "C": "PARTIAL",
-    "D01": "NOT_RUN",
-    "D02": "NOT_RUN",
-    "D03": "NOT_RUN",
-    "D04": "NOT_RUN"
+  "checks": {
+    "bundle_validation": "PASS",
+    "package_build": "PASS",
+    "package_verification": "PASS",
+    "source_verification": "PASS"
   },
-  "evidence": {
-    "reference": "python3 reference.py; artifacts/verification.json",
-    "workspace_tests": "cargo test --workspace: 111 passed, 2 ignored; ignored audits run separately",
-    "bundle": "profiles/transition_aware_swap-6da30aa94c25.json; validate-bundle valid=true",
-    "compile_report": "profiles/compilation.json",
-    "profiles_manifest": "profiles/manifest.json",
-    "gui_screenshot": "reports/gui-wayland.png (environment artifact; launch verified)",
-    "docs": [
-      "DECISIONS.md",
-      "EVIDENCE.md",
-      "BENCHMARKS.md"
-    ],
-    "release": "dist/pianosteno-0.1.0-linux-x86_64.tar.gz; sha256 b3fea1b74ff76644a74326433ffe9b5656be02c9b3107002099a273390ce58e7; reports/release.md",
-    "deadlion": "reports/deadlion-pass.json: new task 719a7f54 PASS, 121 paths, 117/117 coverage",
-    "deadlion_p45": "reports/deadlion-pass-p45.json; task 62650e2c, 16 paths, 13/13 coverage",
-    "music_corpus": "data/music/manifest.json; 50 pieces/45,313 notes; content hash ecdfdc3c...c48cca; reports/music-corpus.md",
-    "deadlion_music": "reports/deadlion-pass-music.json; task 668f2aa9, 72 paths, 66/66 coverage",
-    "vmpk": "reports/vmpk-test.md; VMPK 0.9.1 \u2192 ALSA PianoSteno input \u2192 Rust monitor, 4 real note events; full VMPK cell transcript/FP-10 NOT_RUN",
-    "deadlion_p1": "reports/deadlion-pass-p1.json; task 58c924f7, 11 paths, 7/7 coverage"
+  "git": {
+    "commit": "a452d372fd02b8486ef7913fbf585261f6f9ca13",
+    "commit_date": "2026-11-30T03:18:21+03:00",
+    "describe": "a452d37-dirty"
   },
-  "deadlion_verify": "PASS on new tasks 719a7f54 (refactor), 62650e2c (P4/P5), 668f2aa9 (music), 58c924f7 (VMPK) and d17a222f (final CI clippy fix). Latest receipt reports/deadlion-pass-final.json.",
-  "hardware": {
-    "alsa_enumeration": "PASS",
-    "vmpk": "NOT_RUN (not installed)",
-    "fp10": "NOT_RUN (not enumerated)"
+  "not_run": {
+    "disjoint_genre_author_split": "requires the licensed repertoire in issue #10",
+    "fp10_usb_velocity_sustain_unplug": "no Roland USB device attached",
+    "hardware_callback_p99": "no hardware input device attached",
+    "human_learning_transfer": "requires an ethics-reviewed study",
+    "teacher_review": "no human reviewer in this environment",
+    "vmpk_full_transcript": "no vmpk package and no display in the build environment"
   },
-  "limitations": [
-    "R3 proof is symbolic known-grid single-edit, not human noise",
-    "fingering is a proposed witness, not observed fingers",
-    "held-out corpus is one PD author; not all Russian",
-    "no human WPM/learning evidence",
-    "no system-wide IME; local editor/copy/export only",
-    "OpenScore corpus is Lieder for statistics, not a graded piano method or human performance",
-    "P1 hardware gate: VMPK event stream verified, but a full VMPK-driven cell transcript and FP-10 are not"
-  ]
+  "version": "0.2.0"
 }

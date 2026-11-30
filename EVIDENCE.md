@@ -124,3 +124,20 @@ Root cause: deadlion plugin 4.6.8 hard-codes an OMP compatibility allowlist cont
 The repository's own `./scripts/verify.sh` passed end to end: oracle artifacts, `cargo fmt --check`, clippy with `-D warnings`, 111 workspace tests, exhaustive Unicode/property audits, P2/R3 profile counts, harmony, and independent bundle validation. The deadlion failure is a harness/version lifecycle gate, not a failing project check; it remains reported as NOT VERIFIED rather than being waived. `campaign --plan`/`--path` also rejected the plan format in this OMP build, so no campaign baseline was manufactured.
 
 These are open defects/evidence gaps, not hidden successes.
+
+## 0.2.0 evidence index (all run in this checkout)
+
+|Claim|Evidence|
+|---|---|
+|Session engine never desyncs musical phase from text|`cargo test -p pianosteno-engine` — 11 `recovery` + 7 `session` + 6 `fail_closed` cases|
+|Editor undo is positional and the journal is a hash chain|`cargo test -p pianosteno-editor` — 23 cases incl. a 128-sequence proptest|
+|Replay reproduces a recovered session|`cargo test -p pianosteno-cli --test replay_roundtrip` — 7 cases|
+|Codec encoder equals an independent brute force|`cargo test -p pianosteno-stenocode` — 10 000 generated strings|
+|Metrics are exact full-document numbers|`cargo test -p pianosteno-compiler`; `benchmark --bundle … --root . --verify` → exit 0, 0 mismatches|
+|Fingering certificate covers all 1024 edges|`validate-bundle` on the selected bundle → `"valid": true`; adversarial rehashed mutations rejected|
+|Vocabulary is pinned by the manifest|`scripts/selected_bundle.sh`; `cargo test -p pianosteno-desktop --lib` vocabulary cases|
+|Package works outside the repository|`scripts/verify-package.sh dist/pianosteno-0.2.0-linux-x86_64.tar.gz` → 6 PASS lines|
+|Scale work is linear in entries|`scale-bench --cells 1000,10000,100000 --check` table in `BENCHMARKS.md`|
+
+Not run: VMPK transcript, FP-10 USB behaviour, hardware callback p99, teacher
+review, human learning transfer, disjoint genre/author split. See `STATUS.json`.

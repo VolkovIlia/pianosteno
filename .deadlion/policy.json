@@ -6,20 +6,17 @@
     "cargo",
     "test",
     "-p",
-    "pianosteno-desktop",
-    "--lib"
+    "pianosteno-desktop"
   ],
   "testsScope": [
-    "crates/desktop/src"
+    "crates/desktop"
   ],
   "checks": [
     {
       "name": "UI focus and expected-note invariants",
       "type": "invariant",
       "scope": [
-        "crates/desktop/src/ui",
-        "crates/desktop/src/input.rs",
-        "crates/desktop/src/app.rs"
+        "crates/desktop"
       ],
       "argv": [
         "cargo",

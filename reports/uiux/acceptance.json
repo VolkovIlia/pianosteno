@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "task": "PianoSteno UI/UX U0-U7",
+  "baseline": "93f74784a4e3e60fa49048cd703e6011c291dd63",
+  "environment": {
+    "compositor": "Hyprland 0.56.2 (Lua config, dispatch API unavailable to scripts)",
+    "monitor": "eDP-1 1920x1080 scale=1.25 -> logical 1536x864",
+    "audio": "PulseAudio/PipeWire available",
+    "fcitx5": "SDK extracted from downloaded RPMs; live session NOT_RUN",
+    "hardware": "no FP-10, no VMPK, no human reviewers"
+  },
+  "checks": [
+    {
+      "id": "N1_pages",
+      "status": "PARTIAL",
+      "command": "cargo test -p pianosteno-desktop --test ui_render",
+      "evidence": [
+        "reports/uiux/u0/ui_tests.log",
+        "reports/uiux/learn-1000x700.png",
+        "reports/uiux/learn-1280x800.png",
+        "reports/uiux/learn-hc-1280x800.png",
+        "reports/uiux/write-1280x800.png",
+        "reports/uiux/transcribe-1280x800.png",
+        "reports/uiux/dictionary-1280x800.png",
+        "reports/uiux/progress-1280x800.png",
+        "reports/uiux/system-1280x800.png",
+        "reports/uiux/settings-1280x800.png"
+      ],
+      "notes": "Headless render PASS at 1000x700, 1280x800 and 1920x1080 for all seven pages, plus 869/870/1100 px and high contrast. Native grim captures are exact 1000x700 and 1280x800 (forced floating with Hyprland Lua dispatchers; physical pixels at scale 1.25). A native 1920x1080 capture is not honest on this host: the panel is 1920x1080 physical at scale 1.25 (1536x864 logical), so a 1920x1080 logical window is clipped; a temporary headless output produced stale-compositor artifacts at its left edge. 1920x1080 is therefore evidenced only by the native headless render test, not a screenshot. No HTML screenshot is used."
+    },
+    {
+      "id": "N2_instrument",
+      "status": "PASS",
+      "command": "cargo test -p pianosteno-desktop --lib -p pianosteno-audio",
+      "evidence": [
+        "crates/desktop/src/ui/notation.rs tests",
+        "crates/desktop/src/ui/keyboard.rs tests",
+        "crates/audio/tests/synth.rs",
+        "reports/uiux/audio-pulse.log"
+      ],
+      "notes": "Staff, both hands, stems/beams/ledger lines, finger proposals, beat track, expected-vs-performed keyboard, focus release and real PulseAudio status covered. Sound is Ready on this host; unavailable hosts disable controls with the reason."
+    },
+    {
+      "id": "N3_flows",
+      "status": "PASS",
+      "command": "cargo test -p pianosteno-desktop --test ui_flow",
+      "evidence": [
+        "reports/uiux/u0/ui_tests.log"
+      ],
+      "notes": "Lesson target 'я не знаю.' exact; OOV 'щъюэ' exact; search prepares without committing; transcription target exact; page switch preserves text/phase."
+    },
+    {
+      "id": "N4_invariants",
+      "status": "PASS",
+      "command": "cargo test -p pianosteno-desktop --test ui_flow -p pianosteno-engine",
+      "evidence": [
+        "reports/uiux/u0/ui_tests.log",
+        "reports/uiux/u0/verify-final.log"
+      ],
+      "notes": "Focus loss releases held keys and commits nothing; undo leaves phase unchanged; rejected gesture requires explicit retry; engine recovery/fail-closed suites pass."
+    },
+    {
+      "id": "N5_adaptive",
+      "status": "PASS",
+      "command": "cargo test -p pianosteno-desktop --test ui_flow",
+      "evidence": [
+        "reports/uiux/u0/ui_tests.log"
+      ],
+      "notes": "A due skill changes select_practice; QWERTY lesson updates zero learning samples and zero hardware cells."
+    },
+    {
+      "id": "I1_protocol",
+      "status": "PASS",
+      "command": "cargo test -p pianosteno-ime-proto",
+      "evidence": [
+        "reports/uiux/u0/verify-final.log"
+      ],
+      "notes": "Magic/length/JSON framing, 64 KiB cap, unknown-field rejection, all variants round-trip."
+    },
+    {
+      "id": "I2_commit_order",
+      "status": "PASS",
+      "command": "cargo test -p pianosteno-ime-service --test socket",
+      "evidence": [
+        "reports/uiux/u0/verify-final.log"
+      ],
+      "notes": "Real Unix socket: Hello/nonce, commit order, ack, duplicate ack idempotent, stale epoch ignored, secure context rejected, oversized frame isolated."
+    },
+    {
+      "id": "I3_replay_identity",
+      "status": "PASS",
+      "command": "cargo test -p pianosteno-desktop --lib persist::tests::replay_header_identity_comes_from_the_session_meta",
+      "evidence": [
+        "reports/uiux/u0/ui_tests.log"
+      ],
+      "notes": "Header source kind/caps/timing/bpm/origin/generation come from SessionMeta captured at session start/source switch."
+    },
+    {
+      "id": "I4_one_sink",
+      "status": "PASS",
+      "command": "cargo test -p pianosteno-desktop --test ui_flow system_mode_stops_local_input",
+      "evidence": [
+        "reports/uiux/u0/ui_tests.log",
+        "reports/uiux/u0/verify-final.log"
+      ],
+      "notes": "System mode drops local input; focus epoch and secure-field rejection proven in protocol tests. Live secure field in LibreOffice/Word remains NOT_RUN."
+    },
+    {
+      "id": "I5_package",
+      "status": "PASS",
+      "command": "SKIP_TAG_CHECK=1 ./scripts/package.sh && (cd /tmp && scripts/verify-package.sh dist/pianosteno-0.2.0-linux-x86_64.tar.gz)",
+      "evidence": [
+        "reports/uiux/u0/package-final.log",
+        "reports/uiux/u0/verify-package-final.log"
+      ],
+      "notes": "Tarball SHA-256 000624ee...be22; checksums, CLI, desktop, IME service, fixtures, docs, systemd unit, install script and honest manifest verified outside the repo. Fcitx addon BUILT. Package rebuilt after the final size refactor."
+    },
+    {
+      "id": "I6_fcitx_build",
+      "status": "PASS",
+      "command": "scripts/build-fcitx5-addon.sh",
+      "evidence": [
+        ".deps/ime-build-attempt.log"
+      ],
+      "notes": "libpianosteno.so built against extracted Fcitx 5.1.23 SDK; factory symbol present; live Fcitx/LibreOffice NOT_RUN."
+    },
+    {
+      "id": "H1_fp10",
+      "status": "NOT_RUN",
+      "command": "lsusb",
+      "evidence": [],
+      "notes": "No Roland FP-10 attached."
+    },
+    {
+      "id": "H2_vmpk",
+      "status": "NOT_RUN",
+      "command": "-",
+      "evidence": [],
+      "notes": "VMPK not installed."
+    },
+    {
+      "id": "H3_teacher",
+      "status": "NOT_RUN",
+      "command": "-",
+      "evidence": [],
+      "notes": "No independent teacher."
+    },
+    {
+      "id": "H4_live_ime",
+      "status": "NOT_RUN",
+      "command": "-",
+      "evidence": [],
+      "notes": "Host is Hyprland; no Fcitx session and no LibreOffice/Word/browser target run."
+    }
+  ],
+  "checks_engineering": [
+    {
+      "id": "lsp",
+      "status": "PASS",
+      "command": "lsp diagnostics --file <changed file>",
+      "notes": "15 changed files return OK; clippy covers the workspace."
+    },
+    {
+      "id": "semgrep",
+      "status": "NOT_RUN",
+      "command": "omp-semgrep crates/...",
+      "notes": "No local semgrep rules are installed in this checkout; the scanner ran 0 rules over 0 paths. Not evidence of cleanliness."
+    },
+    {
+      "id": "reference_artifacts",
+      "status": "PASS",
+      "command": "python3 reference/verify_artifacts.py",
+      "notes": "SMF headers and MusicXML measures unchanged."
+    },
+    {
+      "id": "dl-size",
+      "status": "PASS",
+      "command": "lizard -L 50 -w <changed sources> (via deadlion verify)",
+      "notes": "All changed files <=500 lines and all functions <=50 NLOC after the refactor; deadlion dl-size reports no findings."
+    },
+    {
+      "id": "workspace_tests_final",
+      "status": "PASS",
+      "command": "CARGO_PROFILE_TEST_DEBUG=0 cargo test --workspace",
+      "notes": "50 test suites ok, exit 0, after the final refactor; log reports/uiux/u0/workspace-tests-final.log."
+    },
+    {
+      "id": "deadlion_verify",
+      "status": "NOT_VERIFIED",
+      "command": "deadlion_verify --action verify",
+      "notes": "Only verifier-policy checks remain: functional verification and stateful pipeline invariants require pinned scoped tests or a donor gate receipt from another Deadlion task in this checkout. The task policy has none and may not be edited; native evidence is recorded in EVIDENCE.md section 7. dl-size, semantics and all project checks pass."
+    },
+    {
+      "id": "performance_contract_catalog",
+      "status": "PASS",
+      "command": ".performance/catalog-search/contract.json; dl-contract; dl-perf paired",
+      "evidence": [
+        "BENCHMARKS.md",
+        "EVIDENCE.md",
+        "/tmp/dlperf.json"
+      ],
+      "notes": "Research contract validated; paired median ratio 0.9582, 95% interval [0.9522,0.9633] against max_wall_ratio 1.15, identical digest a0c424337f67955d. Isolated dl-perf-gate is NOT_VERIFIED because bubblewrap cannot execute the candidate command on this host (exit 101/134), not a timing result."
+    }
+  ]
+}

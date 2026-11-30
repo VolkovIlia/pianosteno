@@ -1,7 +1,9 @@
 //! Persistent and emitted descriptions of the engine's public contract.
 
 use pianosteno_carrier::CarrierKind;
-use pianosteno_model::{Action, Error, Result, SourceCaps, TimingMode, TokenKind};
+use pianosteno_model::{
+    Action, Error, GestureSignature, Result, SourceCaps, TimingMode, TokenKind,
+};
 use pianosteno_stenocode::DecodeMode;
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -90,6 +92,29 @@ impl fmt::Display for RejectReason {
     }
 }
 
+/// One attack as the transport delivered it. Duplicates are recorded, not
+/// collapsed: they are measurements, never invented.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObservedAttack {
+    pub slot: u32,
+    pub pitch: u8,
+    pub t_us: u64,
+    pub velocity: u8,
+}
+
+/// What one accepted cell actually measured against its expected gesture.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CellObservation {
+    pub cell: u64,
+    pub phase: u8,
+    pub digit: u8,
+    pub expected: GestureSignature,
+    pub observed: Vec<ObservedAttack>,
+    pub origin_us: u64,
+    pub slot_us: u64,
+    pub caps: SourceCaps,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum EngineEffect {
@@ -102,6 +127,9 @@ pub enum EngineEffect {
         digit: u8,
         observed: String,
     },
+    /// Measured attacks of an accepted cell, emitted immediately before
+    /// `CellAccepted`. Read-only: it never changes text or phase.
+    CellObservation(CellObservation),
     CellRejected {
         cell: u64,
         phase: u8,

@@ -1,0 +1,8 @@
+   Compiling clap_derive v4.6.9
+   Compiling pianosteno-desktop v0.2.0 (/home/volk/vibeprojects/piano/crates/desktop)
+   Compiling clap v4.6.10
+   Compiling pianosteno-cli v0.2.0 (/home/volk/vibeprojects/piano/crates/cli)
+    Finished `release` profile [optimized] target(s) in 1m 15s
+wrote dist/pianosteno-0.2.0-linux-x86_64.tar.gz (fcitx addon: BUILT)
+311d2111167e703a70b70e4630609e384cd6dbd069569a7588d998074fb8166e  pianosteno-0.2.0-linux-x86_64.tar.gz
+exit=0

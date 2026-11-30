@@ -141,3 +141,87 @@ These are open defects/evidence gaps, not hidden successes.
 
 Not run: VMPK transcript, FP-10 USB behaviour, hardware callback p99, teacher
 review, human learning transfer, disjoint genre/author split. See `STATUS.json`.
+
+## 0.2.0 UI/UX, audio and system-input evidence (this checkout)
+
+All numbers below were produced by commands run against this working tree after
+the last edit. Nothing here is copied from the HTML prototype.
+
+| Claim | Evidence |
+|---|---|
+| Native shell: seven pages, theme tokens, responsive switch | `cargo test -p pianosteno-desktop --test ui_render` — 3 cases; every page at 1000×700, 1280×800, 1920×1080, plus 869/870/1100 px and high contrast |
+| Learn/Write/Transcribe/Dictionary flows are real | `cargo test -p pianosteno-desktop --test ui_flow` — 12 cases, exact text assertions through the real worker/engine |
+| Staff, keyboard, expected vs performed, focus release | `cargo test -p pianosteno-desktop --lib` — 53 cases (notation, keyboard, catalog, plan, settings, persist, replay header) |
+| Sound is real or explicitly unavailable | `cargo run -p pianosteno-audio --example pulse_probe` → `Ready { backend: "PulseAudio (pa_simple; S16LE 48 kHz mono)" }`; log `reports/uiux/audio-pulse.log` |
+| Measured observations without decoder changes | `cargo test -p pianosteno-engine --test practice_observation` — exact timestamps/velocities, residuals, duplicates, synthetic caps excluded from skills |
+| IME protocol validation | `cargo test -p pianosteno-ime-proto` — framing, 64 KiB cap, unknown fields, every variant |
+| IME service on a real socket | `cargo test -p pianosteno-ime-service --test socket` — 4 cases: commit/ack/dedup, secure+stale epoch+disconnect, UI role cannot commit, oversized frame |
+| Fcitx 5 addon compiles | `scripts/build-fcitx5-addon.sh` → `libpianosteno.so`, `nm -D` shows `fcitx_addon_factory_instance_pianosteno`; `.deps/ime-build-attempt.log` |
+| Package works outside the repo | `SKIP_TAG_CHECK=1 scripts/package.sh` → `dist/pianosteno-0.2.0-linux-x86_64.tar.gz` (SHA-256 `311d2111…8166e`, Fcitx addon BUILT); `verify-package.sh` from `/tmp` — 9 PASS lines |
+| Deterministic gates stay green | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, exhaustive Unicode, `./scripts/verify.sh` → all exit 0 after the last edit |
+| Native screenshots | `reports/uiux/*.png` (grim; exact 1000x700 and 1280x800 logical at scale 1.25). Actual compositor geometry, not the requested sizes: Hyprland 0.56 tiled the window beside an existing client and its Lua dispatcher rejected legacy float/resize commands. Exact-size rendering is covered by `ui_render`; the HTML screenshots were not reused. |
+
+Not run (unchanged, not upgraded by simulator evidence): FP-10 USB
+note/velocity/sustain/unplug, VMPK→ALSA transcript, hardware callback p99,
+teacher review, human learning transfer, live Fcitx + LibreOffice/Word/browser,
+secure-field commit, macOS/Windows adapter builds.
+
+`omp-semgrep` ran with no local rules installed in this checkout: 0 rules, 0
+scanned paths. It is recorded as NOT_RUN evidence, not as cleanliness.
+
+## 7. UI/UX task verifier status (honest)
+
+`deadlion_verify --action verify` on the UI/UX task reports `NOT VERIFIED` with
+two remaining checks and no project-check failures:
+
+- `functional verification` — "Establish scoped functional evidence for
+  .github/workflows/ci.yml, .gitignore, Cargo.lock, …". This task's verifier
+  policy has no pinned `tests`/`checks`, and `import_receipt` accepts only a
+  passing gate receipt from a donor Deadlion task with pinned scoped checks in
+  the same checkout. No such donor exists, and editing the task policy or
+  identity is forbidden.
+- `stateful pipeline invariants` — the same policy gap: invariant evidence must
+  arrive as a functional check with `coverage.invariants`, which only a pinned
+  test policy can produce. Native tests for those state machines do exist and
+  pass (`cargo test --workspace`, socket tests, UI flow/render tests), but the
+  verifier cannot ingest them without that policy.
+
+`dl-size` now passes after splitting every over-budget file and function
+(desktop UI into modules/helpers, IME service into `state`/`handlers`/`pump`/
+`socket`, Fcitx adapter into `json.h`/`incoming.cpp`/`engine.h`/`engine.cpp`/
+`engine_input.cpp`, `Codec::new`, JSON parser and connection code). `cargo fmt
+--check`, clippy `-D warnings`, 50 workspace test suites, exhaustive Unicode,
+the artifact verifier, `scripts/verify.sh`, the audio probe, the IME socket
+suite and the package smoke test all pass on the final tree.
+
+This is recorded as a verifier-state limitation, not waived and not claimed as
+PASS. No allowlist, task identity or gate file was edited.
+
+## 8. Performance contract: catalog search
+
+`.performance/catalog-search/contract.json` is structurally validated by
+`dl-contract` (`{"status":"CHECKED","scope":"contract structure"}`). It declares
+Research-mode alternatives (full sort, bounded top-k, prefix index), the
+computational model and lower bound, the exact-output oracle, the workload file,
+the release build and the paired benchmark commands.
+
+`dl-perf --baseline "… full 200" --candidate "… bounded 200" --input /dev/null
+--expected .performance/catalog-search/expected.txt --tolerance 0.15` returned
+`status: VERIFIED`, median ratio **0.9582**, 95% interval **[0.9522, 0.9633]**,
+16 runs, same binary and flags, over 21,400 searches per run. Both
+implementations print an identical digest (`a0c424337f67955d`).
+
+`dl-perf-gate .performance/catalog-search/contract.json --isolated
+--candidate-dir .` is **NOT_VERIFIED on this host**: bubblewrap starts but the
+candidate shell cannot execute the prebuilt or `cargo run` benchmark inside it
+(exit 101/134). That is a sandbox limitation, not a measured regression; the
+non-isolated paired result and the structural contract check are retained.
+`cargo test -p pianosteno-desktop --lib catalog` proves the two implementations
+return identical ordered codes for every probe and limits 0, 1, 5, 12, 40 and
+`len+10`.
+
+The contract is decomposed into four independently runnable checks in
+`.performance/catalog-search/README.md`: structure (`dl-contract`), correctness
+equivalence (`cargo test -p pianosteno-desktop --lib catalog`), paired
+measurement (`dl-perf`, VERIFIED) and the isolated gate (NOT_RUN: bubblewrap
+cannot execute the candidate command here). No step depends on a later step.

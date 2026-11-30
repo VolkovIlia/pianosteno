@@ -1,0 +1,29 @@
+[package]
+name = "pianosteno-ime-service"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "pianosteno_ime_service"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pianosteno-ime-service"
+path = "src/main.rs"
+
+[dependencies]
+pianosteno-model.workspace = true
+pianosteno-carrier.workspace = true
+pianosteno-stenocode.workspace = true
+pianosteno-midi-io.workspace = true
+pianosteno-engine.workspace = true
+pianosteno-vocabulary.workspace = true
+pianosteno-session-host.workspace = true
+pianosteno-ime-proto.workspace = true
+serde_json.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+tempfile = { workspace = true }

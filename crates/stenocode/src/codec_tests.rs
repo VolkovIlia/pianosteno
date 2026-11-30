@@ -17,13 +17,22 @@ fn empty_text_is_f000() {
     println!("decode = {:?}", c.decode_reference("F000"));
 }
 
+fn direct_word_code(codec: &Codec) -> String {
+    codec.encode("я не знаю.").unwrap()
+}
+
+#[test]
+fn direct_word_starts_on_the_leading_cell() {
+    let d = direct_word_code(&sample_codec());
+    assert!(d.starts_with("1"));
+    assert_eq!(d.len() % 4, 0);
+}
+
 #[test]
 fn direct_word_and_cadence_roundtrip() {
     let c = sample_codec();
-    let d = c.encode("я не знаю.").unwrap();
-    assert!(d.starts_with('1'));
+    let d = direct_word_code(&c);
     assert_eq!(c.decode_reference(&d).unwrap(), "я не знаю.");
-    assert_eq!(d.len() % 4, 0);
 }
 
 #[test]
@@ -34,9 +43,9 @@ fn unicode_escape_roundtrip() {
         assert!(d.contains("F1"));
         assert_eq!(c.decode_reference(&d).unwrap(), ch.to_string());
     }
-    for ch in ['ё', 'Ё'] {
-        let d = c.encode(&ch.to_string()).unwrap();
-        assert_eq!(c.decode_reference(&d).unwrap(), ch.to_string());
+    for s in ["ё", "Ё"] {
+        let d = c.encode(s).unwrap();
+        assert_eq!(c.decode_reference(&d).unwrap(), s);
     }
 }
 
@@ -169,82 +178,100 @@ fn reference_decoder_rejects_production_controls_and_extensions() {
     assert!(c.decode_production_text("F20000").is_err());
 }
 
+type Step = Option<(String, usize, usize)>;
+
+/// Every code that can be placed at `chars[i]`: lexicon words plus the escape.
+fn brute_force_options(codec: &Codec, chars: &[char], i: usize) -> Vec<(String, String, bool)> {
+    let rest: String = chars[i..].iter().collect();
+    let mut opts: Vec<(String, String, bool)> = Vec::new();
+    for e in &codec.lexicon.entries {
+        if e.kind == pianosteno_model::TokenKind::Control {
+            continue;
+        }
+        if rest.starts_with(&e.literal) {
+            opts.push((
+                e.code.clone(),
+                e.literal.clone(),
+                crate::lexicon::is_cadence_literal(&e.literal),
+            ));
+        }
+    }
+    opts.push((
+        format!("F1{:06X}", chars[i] as u32),
+        chars[i].to_string(),
+        crate::lexicon::CADENCE.contains(chars[i]),
+    ));
+    opts
+}
+
+/// Cheapest option at position `i`, phase `p`; ties break on the tuple order.
+fn brute_force_best(
+    opts: &[(String, String, bool)],
+    p: usize,
+    cost: &[[u64; 4]],
+    i: usize,
+) -> (u64, String, String, usize, usize) {
+    let mut chosen: Option<(u64, String, String, usize, usize)> = None;
+    for (code, literal, cadence) in opts {
+        let after = (p + code.len()) % 4;
+        let pad = if *cadence {
+            close_padding(after as u8)
+        } else {
+            0
+        };
+        let q = (after + pad) % 4;
+        let c = (code.len() + pad) as u64;
+        let lit_chars = literal.chars().count();
+        let total = c + cost[i + lit_chars][q];
+        let cand = (total, code.clone(), literal.clone(), pad, lit_chars);
+        chosen = Some(match chosen {
+            None => cand,
+            Some(cur) => {
+                if (cand.0, &cand.1, &cand.2, cand.3, cand.4)
+                    < (cur.0, &cur.1, &cur.2, cur.3, cur.4)
+                {
+                    cand
+                } else {
+                    cur
+                }
+            }
+        });
+    }
+    chosen.unwrap()
+}
+
 fn brute_force_encode(codec: &Codec, text: &str) -> String {
     // Independent implementation: scan the whole lexicon at every position.
     // (code, pad, literal char count) per (position, phase).
-    type Step = Option<(String, usize, usize)>;
     let chars: Vec<char> = text.chars().collect();
     let n = chars.len();
     let mut cost = vec![[0u64; 4]; n + 1];
     let mut best: Vec<[Step; 4]> = vec![std::array::from_fn(|_| None); n + 1];
     for i in (0..n).rev() {
-        let rest: String = chars[i..].iter().collect();
-        let mut opts: Vec<(String, String, bool)> = Vec::new();
-        for e in &codec.lexicon.entries {
-            if e.kind == pianosteno_model::TokenKind::Control {
-                continue;
-            }
-            if rest.starts_with(&e.literal) {
-                opts.push((
-                    e.code.clone(),
-                    e.literal.clone(),
-                    crate::lexicon::is_cadence_literal(&e.literal),
-                ));
-            }
-        }
-        opts.push((
-            format!("F1{:06X}", chars[i] as u32),
-            chars[i].to_string(),
-            crate::lexicon::CADENCE.contains(chars[i]),
-        ));
+        let opts = brute_force_options(codec, &chars, i);
         for p in 0..4usize {
-            let mut chosen: Option<(u64, String, String, usize, usize)> = None;
-            for (code, literal, cadence) in &opts {
-                let after = (p + code.len()) % 4;
-                let pad = if *cadence {
-                    close_padding(after as u8)
-                } else {
-                    0
-                };
-                let q = (after + pad) % 4;
-                let c = (code.len() + pad) as u64;
-                let lit_chars = literal.chars().count();
-                let total = c + cost[i + lit_chars][q];
-                let cand = (total, code.clone(), literal.clone(), pad, lit_chars);
-                chosen = Some(match chosen {
-                    None => cand,
-                    Some(cur) => {
-                        if (cand.0, &cand.1, &cand.2, cand.3, cand.4)
-                            < (cur.0, &cur.1, &cur.2, cur.3, cur.4)
-                        {
-                            cand
-                        } else {
-                            cur
-                        }
-                    }
-                });
-            }
-            let (total, code, _literal, pad, lit_chars) = chosen.unwrap();
+            let (total, code, _literal, pad, lit_chars) = brute_force_best(&opts, p, &cost, i);
             cost[i][p] = total;
             best[i][p] = Some((code, pad, lit_chars));
         }
     }
+    brute_force_assemble(&best, n)
+}
+
+/// Walk the chosen steps and append the closing `F0` padding.
+fn brute_force_assemble(best: &[[Step; 4]], n: usize) -> String {
     let mut out = String::new();
     let mut i = 0;
     let mut p = 0usize;
     while i < n {
         let (code, pad, lit_chars) = best[i][p].as_ref().unwrap();
         out.push_str(code);
-        for _ in 0..*pad {
-            out.push('0');
-        }
+        out.push_str(&"0".repeat(*pad));
         p = (p + code.len() + pad) % 4;
         i += lit_chars;
     }
     let mut end = String::from("F0");
-    for _ in 0..close_padding(((p + 2) % 4) as u8) {
-        end.push('0');
-    }
+    end.push_str(&"0".repeat(close_padding(((p + 2) % 4) as u8)));
     out.push_str(&end);
     out
 }
@@ -289,5 +316,63 @@ fn heldout_chapters_roundtrip_through_production_decode() {
             text,
             "{chapter} must round-trip exactly"
         );
+    }
+}
+
+#[path = "codec_legacy_tests.rs"]
+mod legacy;
+#[test]
+fn segments_concatenate_and_advance_the_phase() {
+    let c = fixture_codec();
+    for text in [
+        "я не знаю.",
+        "Привет, мир! Как дела?",
+        "Е ё Е\u{0308} \r\n\u{a0}",
+        "😀ё!",
+    ] {
+        for start in 0..4u8 {
+            let segments = c.encode_segments(text, start).unwrap();
+            let (body, end_phase) = c.encode_body(text, start).unwrap();
+            let mut phase = start % 4;
+            let mut code = String::new();
+            let mut literal = String::new();
+            for s in &segments {
+                assert_eq!(s.bridge_cells, 0);
+                let step = (s.code.chars().count() % 4) as u8;
+                assert_eq!(
+                    s.phase_after,
+                    (phase + step) % 4,
+                    "text {text:?} start {start}"
+                );
+                phase = s.phase_after;
+                code.push_str(&s.code);
+                literal.push_str(&s.literal);
+            }
+            assert_eq!(literal, text);
+            assert_eq!(code, body);
+            assert_eq!(end_phase, phase);
+        }
+    }
+}
+
+#[test]
+fn empty_text_has_no_segments() {
+    let c = sample_codec();
+    for start in 0..4u8 {
+        assert!(c.encode_segments("", start).unwrap().is_empty());
+        assert_eq!(c.encode_body("", start).unwrap(), (String::new(), start));
+    }
+}
+
+#[test]
+fn single_oov_scalar_is_one_escape_segment() {
+    let c = sample_codec();
+    for start in 0..4u8 {
+        let segments = c.encode_segments("😀", start).unwrap();
+        assert_eq!(segments.len(), 1);
+        assert_eq!(segments[0].literal, "😀");
+        assert_eq!(segments[0].code, "F101F600");
+        assert_eq!(segments[0].bridge_cells, 0);
+        assert_eq!(segments[0].phase_after, (start + 8) % 4);
     }
 }

@@ -115,3 +115,33 @@ The reported `transition_cost_after` can differ in the last float bits because t
 running total is accumulated as deltas; the canonical hash rounds to 1e-6, so the
 bundle id is stable. That identity is the correctness evidence for the
 optimization, not the speedup alone.
+
+## UI catalog search: bounded top-k (0.2.0 UI/UX)
+
+Contract: `.performance/catalog-search/contract.json` (Research mode). The
+candidate scans the catalog once and keeps only the best `limit` matches; the
+baseline collects every match and sorts all of them. Both are in
+`crates/desktop/src/catalog.rs` and share `rank_of`, so the ordering contract is
+identical by construction; the example benchmark asserts a byte-identical
+digest over 107 probes × 200 iterations and the lib test compares both
+implementations for every probe and several limits.
+
+Paired run (`dl-perf`, non-isolated, same release binary and flags, 16 runs,
+1 warm-up, `/dev/null` stdin, fixture TSV as the workload):
+
+| Metric | Value |
+|---|---:|
+| Baseline policy | full match collection + sort |
+| Candidate policy | bounded top-k insertion (k = 12) |
+| Median candidate/baseline ratio | **0.9582** |
+| 95% paired interval | **[0.9522, 0.9633]** |
+| Budget `max_wall_ratio` | 1.15 |
+| Verdict | VERIFIED (`status: VERIFIED`) |
+| Host | Intel i7-4700MQ, Fedora 44, Rust release `lto=thin,codegen-units=1` |
+
+The asymptotic argument is in the contract (`Theta(Q*(N + M log L))` versus
+`Theta(Q*(N + M log M))`); the measurement is the executable check. The
+sandboxed `dl-perf-gate --isolated` run is **NOT_RUN on this host**: bubblewrap
+starts but the candidate shell cannot execute the prebuilt/cargo benchmark
+inside it (exit 101/134, not a timing result). The non-isolated paired run and
+the structural `dl-contract` check are the retained evidence.

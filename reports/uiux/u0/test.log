@@ -1,0 +1,401 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_carrier-19673214b4d4a9f7)
+
+running 5 tests
+test tests::p2_case_phase_zero_uses_two_pairs ... ok
+test tests::unknown_signature_is_not_guessed ... ok
+test tests::every_digit_recognizes_in_every_phase ... ok
+test tests::p2_matches_oracle_verification_counts ... ok
+test tests::r3_matches_oracle_verification_counts ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_cli-d89777599a2136fc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/pianosteno_cli-f6903b384de0140d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_roundtrip.rs (target/debug/deps/replay_roundtrip-eb30f991b1f2c2c5)
+
+running 7 tests
+test v1_fixture_still_parses ... ok
+test journal_serialization_is_deterministic ... ok
+test v2_strict_session_roundtrip ... ok
+test v2_elastic_recovery_roundtrip ... ok
+test source_and_tempo_change_roundtrip ... ok
+test mismatched_identity_is_rejected ... ok
+test incomplete_session_roundtrip ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_compiler-a638e64ffd935326)
+
+running 22 tests
+test benchmark::tests::metrics_are_independently_recomputable_from_the_text ... ok
+test benchmark::tests::heldout_authors_and_split_are_visible ... ok
+test benchmark::tests::evaluation_is_deterministic_and_coverage_bounded ... ok
+test benchmark::tests::literal_baseline_is_larger_than_optimized ... ok
+test checker::tests::checker_rejects_code_with_wrong_length ... ok
+test checker::tests::checker_rejects_tampered_cell ... ok
+test checker::tests::checker_rejects_a_substituted_hand_profile ... ok
+test corpus::tests::split_rejects_missing_reference ... ok
+test corpus::tests::tokenizer_preserves_case_and_hyphen ... ok
+test dictionary::tests::extension_codes_are_five_hex_digits ... ok
+test dictionary::tests::literal_only_has_no_word_codes ... ok
+test dictionary::tests::production_dictionary_is_prefix_free_and_deterministic ... ok
+test dictionary::tests::transition_swaps_preserve_prefix_safety ... ok
+test music::tests::rejects_wrong_license_or_empty ... ok
+test music::tests::validates_notes_and_stats ... ok
+test checker::tests::checker_rejects_forged_edge_finger ... ok
+test checker::tests::checker_rejects_wrong_certified_tempo ... ok
+test checker::tests::checker_rejects_forged_edge_timing ... ok
+test bundle::tests::bundle_is_deterministic_and_hashed ... ok
+test checker::tests::independent_checker_accepts_valid_bundle ... ok
+test checker::tests::schema_one_bundles_are_rejected_with_a_clear_message ... ok
+test checker::tests::checker_rejects_missing_and_duplicated_edges ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.02s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_desktop-e174fd9802eaab83)
+
+running 19 tests
+test load::tests::profiles_dir_is_explicit_and_cwd_independent ... ok
+test persist::tests::read_only_dir_blocks_persistence_visibly ... ok
+test persist::tests::data_dir_is_absolute_and_cwd_independent ... ok
+test persist::tests::data_dir_prefers_explicit_then_xdg_then_home ... ok
+test session_sim::every_reference_cell_fits_the_qwerty_window ... ok
+test session_sim::focus_loss_releases_every_held_key ... ok
+test session_sim::long_pause_in_elastic_mode_is_not_a_fault ... ok
+test session_sim::source_label_and_caps_are_explicit ... ok
+test session_sim::qwerty_sentence_commits_exact_text ... ok
+test persist::tests::every_action_survives_close_reopen ... ok
+test session_sim::rollover_and_octave_rules_hold_under_simulation ... ok
+test session_sim::wrong_note_recovers_and_replays_to_the_same_text ... ok
+test worker::tests::overflow_does_not_apply_the_drained_batch ... ok
+test worker::tests::backpressure_is_explicit_and_never_drops_text_silently ... ok
+test worker::tests::source_fault_is_latched_before_any_event_applies ... ok
+test persist::tests::db_error_is_visible_and_retried ... ok
+test load::tests::sha_pin_mismatch_is_rejected ... ok
+test load::tests::missing_manifest_or_file_is_explicit ... ok
+test load::tests::selects_the_manifest_entry_and_ignores_filename_order ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.11s
+
+     Running unittests src/main.rs (target/debug/deps/pianosteno_desktop-374770e1ef0266b5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_editor-0fd6ffb632c41662)
+
+running 23 tests
+test property_tests::capital_sharp_s_uppercases_to_two_scalars ... ok
+test property_tests::crlf_paragraph_delete_and_undo ... ok
+test property_tests::formatted_capitalizes_after_a_paragraph_only ... ok
+test property_tests::journal_chain_links_each_entry ... ok
+test property_tests::literal_mode_rejects_word_insertions ... ok
+test property_tests::combining_mark_cluster_survives_delete_and_undo ... ok
+test property_tests::issue_example_delete_then_undo_restores_the_word ... ok
+test property_tests::zwj_family_emoji_survives_delete_and_undo ... ok
+test property_tests::external_edit_makes_the_old_undo_fail_atomically ... ok
+test storage::tests::migrations_are_idempotent ... ok
+test storage::tests::delete_cascades_operations ... ok
+test storage::tests::append_is_revision_checked_and_loads_exact_text ... ok
+test tests::cap_next_is_explicit_and_one_shot ... ok
+test tests::exact_unicode_is_not_normalized ... ok
+test tests::grapheme_delete_removes_whole_cluster ... ok
+test tests::paragraph_is_exact_bytes ... ok
+test tests::undo_removes_a_whole_token ... ok
+test storage::tests::journal_rehydrates_text_exactly ... ok
+test storage::tests::journal_chain_verifies_and_detects_tampering ... ok
+test storage::tests::migration_from_schema_three_keeps_text_and_adds_columns ... ok
+test storage::tests::mode_and_literal_mode_roundtrip ... ok
+test storage::tests::disk_full_leaves_the_stored_revision_unchanged ... ok
+test property_tests::journal_matches_the_reference_model ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_engine-679a1183855091a0)
+
+running 3 tests
+test tests::unknown_cell_enters_recovery_and_commits_nothing ... ok
+test tests::strict_missing_cell_is_a_fault ... ok
+test tests::vertical_slice_p2_midi_to_text ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fail_closed.rs (target/debug/deps/fail_closed-387eee87e074f3e1)
+
+running 6 tests
+test reconnect_requires_explicit_retry ... ok
+test over_unplug_while_held ... ok
+test simultaneous_sources_are_isolated ... ok
+test stale_callback_is_dropped ... ok
+test dropped_note_on_cannot_commit ... ok
+test diagnostics_are_deterministic ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/recovery.rs (target/debug/deps/recovery-dfde9f1588f9d774)
+
+running 11 tests
+test elastic_cell_ending_in_end_does_not_reopen ... ok
+test end_then_attack_commits_nothing ... ok
+test invalid_outline_then_attack_stays_in_recovery ... ok
+test max_cells_is_terminal ... ok
+test cadence_padding_is_not_a_token ... ok
+test elastic_retry_starts_at_current_cell ... ok
+test cancel_rolls_back_only_pending_token ... ok
+test multi_cell_prefix_rolls_back_index ... ok
+test repeated_errors_do_not_desync ... ok
+test strict_retry_rebases_to_current_cell ... ok
+test error_at_each_phase_of_the_first_token ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/session.rs (target/debug/deps/session-4ac9e7df4fcbde7e)
+
+running 7 tests
+test stale_and_foreign_events_never_reach_the_engine ... ok
+test virtual_time_late_connect ... ok
+test reconnect_generation_drops_old_stream_numbers ... ok
+test rollback_truncates_the_appended_score ... ok
+test append_only_score_matches_the_batch_build ... ok
+test frame_stall_keeps_processing ... ok
+test jitter_at_the_clock_window_boundary ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/vertical_slice.rs (target/debug/deps/vertical_slice-6ce885ace35f620f)
+
+running 4 tests
+test unknown_cell_does_not_commit_text ... ok
+test jitter_30ms_roundtrips_within_clock_window ... ok
+test exact_utf8_roundtrip_through_both_carriers ... ok
+test replay_is_deterministic_across_100_runs ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_fingering-2ae00b59a521fe48)
+
+running 12 tests
+test tests::geometry_is_ordered_and_black_keys_are_centered ... ok
+test tests::impossible_span_rejected ... ok
+test tests::six_notes_on_one_hand_rejected ... ok
+test tests::thumb_on_black_key_rejected_by_default ... ok
+test tests::all_reference_chords_have_witnesses ... ok
+test tests::too_fast_transition_is_infeasible ... ok
+test tests::monotone_fingers_for_each_hand ... ok
+test tests::viterbi_cost_equals_the_recorded_path ... ok
+test tests::viterbi_finds_a_path_where_greedy_dead_ends ... ok
+test tests::witness_path_for_reference_scale ... ok
+test tests::extreme_tempos_and_profiles_never_panic ... ok
+test tests::viterbi_never_costs_more_than_greedy ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_harmony-7bde035f3c1a203e)
+
+running 10 tests
+test tests::half_cadence_is_explicit ... ok
+test tests::function_order_is_enforced ... ok
+test tests::parallel_fifths_are_rejected ... ok
+test tests::incomplete_chord_is_rejected ... ok
+test tests::out_of_key_is_rejected ... ok
+test tests::non_chord_tone_needs_role_and_stepwise_resolution ... ok
+test tests::unresolved_leading_tone_is_rejected ... ok
+test tests::punctuation_is_semantic_not_inferred ... ok
+test tests::reference_satb_passes ... ok
+test tests::v7_seventh_must_resolve_down ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_learning-f94def885f7bfdc1)
+
+running 7 tests
+test tests::credible_interval_narrows ... ok
+test tests::failure_resets_interval ... ok
+test tests::midi_cannot_claim_fingering ... ok
+test tests::scheduler_is_deterministic ... ok
+test tests::simulator_cannot_update_technique ... ok
+test tests::success_lengthens_interval_and_raises_mastery ... ok
+test tests::json_roundtrip ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_midi_io-ef10327be34403ca)
+
+running 22 tests
+test alsa::tests::event_layout_is_28_bytes ... ok
+test alsa::tests::note_event_conversion ... ok
+test alsa::tests::timestamp_flags_are_ignored_for_semantics ... ok
+test queue::tests::discard_all_reports_count_and_max_sequence ... ok
+test queue::tests::overflow_latch_can_be_cleared_after_a_fault ... ok
+test queue::tests::fault_is_latched_and_taken_once ... ok
+test queue::tests::overflow_is_explicit_and_latched ... ok
+test qwerty::tests::focus_loss_releases_all ... ok
+test qwerty::tests::auto_repeat_does_not_duplicate_attack ... ok
+test qwerty::tests::mapping_is_layout_independent_and_two_octaves ... ok
+test qwerty::tests::octave_bounds_are_clamped ... ok
+test qwerty::tests::octave_shift_blocked_while_holding ... ok
+test qwerty::tests::physical_mapping_table_is_complete ... ok
+test qwerty::tests::two_octaves_are_contiguous_semitones ... ok
+test qwerty::tests::velocity_is_simulated_not_hardware ... ok
+test smf::tests::note_on_zero_from_file_is_normalized ... ok
+test replay::tests::fixture_is_deterministic_and_well_formed ... ok
+test replay::tests::malformed_replay_is_rejected ... ok
+test tests::qwerty_source_info_marks_synthetic_capabilities ... ok
+test smf::tests::score_roundtrip_via_smf ... ok
+test replay::tests::jsonl_roundtrip_preserves_events ... ok
+test alsa::tests::library_loads_or_reports_explicit_error ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_model-a936f73657541814)
+
+running 18 tests
+test action::tests::control_has_no_text ... ok
+test action::tests::paragraph_text_is_explicit ... ok
+test clock::tests::tempo_conversion_roundtrips ... ok
+test clock::tests::manual_clock_has_no_wall_time ... ok
+test gesture::tests::duplicates_are_preserved ... ok
+test gesture::tests::signature_order_is_canonical ... ok
+test midi::tests::all_notes_off_clears_channel ... ok
+test midi::tests::lifecycle_rejects_repeated_attack ... ok
+test midi::tests::note_on_zero_is_note_off ... ok
+test midi::tests::pitch_names_are_correct ... ok
+test profile::tests::bad_meter_is_rejected ... ok
+test profile::tests::reference_profiles_validate ... ok
+test profile::tests::slot_duration_is_integer ... ok
+test score::tests::finger_range ... ok
+test score::tests::score_basic_validation ... ok
+test tests::content_hash_roundtrip ... ok
+test tests::digit_hex_roundtrip ... ok
+test tests::pitch_is_range_checked ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/pianosteno_stenocode-db050076d289fa70)
+
+running 21 tests
+test codec::tests::empty_text_is_f000 ... ok
+test codec::tests::direct_word_and_cadence_roundtrip ... ok
+test codec::tests::encode_actions_controls ... ok
+test codec::tests::encode_body_matches_full_without_end ... ok
+test codec::tests::dictionary_prefix_free_and_reference_size ... ok
+test codec::tests::exact_unicode_is_not_normalized ... ok
+test codec::tests::rejects_surrogate_and_reserved ... ok
+test codec::tests::transactional_controls_decode_in_order ... ok
+test codec::tests::unicode_escape_roundtrip ... ok
+test decoder::tests::controls_only_in_v1 ... ok
+test codec::tests::reference_decoder_rejects_production_controls_and_extensions ... ok
+test lexicon::tests::base_char_table_matches_oracle_size_and_uniqueness ... ok
+test decoder::tests::incremental_token_waits_for_all_digits ... ok
+test lexicon::tests::frequency_parser_rejects_noise ... ok
+test decoder::tests::f1_waits_for_full_scalar ... ok
+test decoder::tests::nonzero_bridge_rejected ... ok
+test decoder::tests::scalar_cadence_bridge_is_consumed ... ok
+test lexicon::tests::reference_lexicon_is_prefix_free ... ok
+test codec::tests::every_production_entry_roundtrips ... ok
+test codec::tests::heldout_chapters_roundtrip_through_production_decode ... ok
+test codec::tests::trie_encoder_matches_brute_force ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
+
+     Running tests/exhaustive.rs (target/debug/deps/exhaustive-060aa0377dc480c9)
+
+running 2 tests
+test every_unicode_scalar_roundtrips_through_f1 ... ignored, exhaustive 1,112,064 scalar audit; run with --ignored --release
+test ten_thousand_adversarial_strings_roundtrip ... ignored, 10k adversarial property corpus; run with --ignored --release
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/reference_parity.rs (target/debug/deps/reference_parity-6cdf1d603f165325)
+
+running 3 tests
+test p2_and_r3_materialized_cells_match_oracle ... ok
+test dictionary_is_byte_exact_with_oracle ... ok
+test encoder_and_decoder_match_oracle_on_all_golden_texts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests pianosteno_carrier
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_cli
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_compiler
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_desktop
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_editor
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_fingering
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_harmony
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_learning
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_midi_io
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_model
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests pianosteno_stenocode
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

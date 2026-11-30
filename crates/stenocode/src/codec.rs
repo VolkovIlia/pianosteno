@@ -6,7 +6,7 @@
 //! fixed five-digit length. Reserved `FE/FF` are never text.
 
 use crate::decoder::{DecodeMode, Decoder};
-use crate::lexicon::{is_cadence_literal, Lexicon, LexiconEntry, CADENCE, HEX, PUNCT};
+use crate::lexicon::{Lexicon, LexiconEntry, HEX, PUNCT};
 use pianosteno_model::{
     Action, ContentHash, Digit, EntryMode, Error, NewlineKind, Result, TokenKind,
 };
@@ -25,18 +25,7 @@ struct TrieNode {
     entries: Vec<usize>,
 }
 
-/// DP decision for one (text position, phase). The code and literal strings are
-/// reconstructed after the DP, so the inner loop allocates nothing.
-#[derive(Debug, Clone, Copy)]
-struct Step {
-    /// Index into `lexicon.entries`, or `FALLBACK` for the F1 escape.
-    entry: u32,
-    pad: u8,
-    next_phase: u8,
-    lit_chars: u32,
-}
-
-const FALLBACK: u32 = u32::MAX;
+pub use crate::encoder::EncodedSegment;
 
 /// A validated lexicon plus precomputed indexes. `Codec` is immutable; session
 /// state lives in `engine`.
@@ -48,52 +37,65 @@ pub struct Codec {
     trie: Vec<TrieNode>,
 }
 
+fn index_entries(
+    lexicon: &Lexicon,
+    by_first: &mut BTreeMap<char, Vec<usize>>,
+    by_code: &mut BTreeMap<String, usize>,
+) -> Result<()> {
+    for (i, e) in lexicon.entries.iter().enumerate() {
+        by_code.insert(e.code.clone(), i);
+        if e.kind == TokenKind::Control {
+            continue;
+        }
+        let first = e
+            .literal
+            .chars()
+            .next()
+            .ok_or_else(|| Error::Lexicon(format!("empty literal in {}", e.code)))?;
+        by_first.entry(first).or_default().push(i);
+    }
+    for v in by_first.values_mut() {
+        v.sort_by(|a, b| lexicon.entries[*a].code.cmp(&lexicon.entries[*b].code));
+    }
+    Ok(())
+}
+
+// Literal trie: a walk from a text position yields exactly the entries that can
+// start there, in code order.
+fn build_trie(lexicon: &Lexicon) -> Vec<TrieNode> {
+    let mut trie = vec![TrieNode::default()];
+    for (i, e) in lexicon.entries.iter().enumerate() {
+        if e.kind == TokenKind::Control {
+            continue;
+        }
+        let mut node = 0usize;
+        for ch in e.literal.chars() {
+            node = match trie[node].children.get(&ch) {
+                Some(next) => *next,
+                None => {
+                    let next = trie.len();
+                    trie.push(TrieNode::default());
+                    trie[node].children.insert(ch, next);
+                    next
+                }
+            };
+        }
+        trie[node].entries.push(i);
+    }
+    for node in &mut trie {
+        node.entries
+            .sort_by(|a, b| lexicon.entries[*a].code.cmp(&lexicon.entries[*b].code));
+    }
+    trie
+}
+
 impl Codec {
     pub fn new(lexicon: Lexicon) -> Result<Self> {
         lexicon.validate()?;
         let mut by_first: BTreeMap<char, Vec<usize>> = BTreeMap::new();
         let mut by_code = BTreeMap::new();
-        for (i, e) in lexicon.entries.iter().enumerate() {
-            by_code.insert(e.code.clone(), i);
-            if e.kind == TokenKind::Control {
-                continue;
-            }
-            let first = e
-                .literal
-                .chars()
-                .next()
-                .ok_or_else(|| Error::Lexicon(format!("empty literal in {}", e.code)))?;
-            by_first.entry(first).or_default().push(i);
-        }
-        for v in by_first.values_mut() {
-            v.sort_by(|a, b| lexicon.entries[*a].code.cmp(&lexicon.entries[*b].code));
-        }
-        // Literal trie: a walk from a text position yields exactly the entries
-        // that can start there, in code order.
-        let mut trie = vec![TrieNode::default()];
-        for (i, e) in lexicon.entries.iter().enumerate() {
-            if e.kind == TokenKind::Control {
-                continue;
-            }
-            let mut node = 0usize;
-            for ch in e.literal.chars() {
-                let next = match trie[node].children.get(&ch) {
-                    Some(next) => *next,
-                    None => {
-                        let next = trie.len();
-                        trie.push(TrieNode::default());
-                        trie[node].children.insert(ch, next);
-                        next
-                    }
-                };
-                node = next;
-            }
-            trie[node].entries.push(i);
-        }
-        for node in &mut trie {
-            node.entries
-                .sort_by(|a, b| lexicon.entries[*a].code.cmp(&lexicon.entries[*b].code));
-        }
+        index_entries(&lexicon, &mut by_first, &mut by_code)?;
+        let trie = build_trie(&lexicon);
         Ok(Codec {
             lexicon,
             by_first,
@@ -104,7 +106,7 @@ impl Codec {
 
     /// Entries whose literal matches `chars[start..]`, in code order. Appends to
     /// `out` and returns nothing; the caller owns the buffer.
-    fn matching_entries(&self, chars: &[char], start: usize, out: &mut Vec<u32>) {
+    pub(crate) fn matching_entries(&self, chars: &[char], start: usize, out: &mut Vec<u32>) {
         out.clear();
         let mut node = 0usize;
         for ch in &chars[start..] {
@@ -142,140 +144,6 @@ impl Codec {
             .into_iter()
             .flatten()
             .map(|i| &self.lexicon.entries[*i])
-    }
-
-    /// Exact reference encoding with shortest-path DP over text position and
-    /// phase. Tie-break is `(cost, code, literal, pad, next_phase)`.
-    pub fn encode(&self, text: &str) -> Result<String> {
-        let (mut body, end) = self.encode_parts(text)?;
-        body.push_str(&end);
-        Ok(body)
-    }
-
-    /// Body and `F0` terminator separately. Metrics must count them apart: the
-    /// terminator is not part of the text payload.
-    pub fn encode_parts(&self, text: &str) -> Result<(String, String)> {
-        let (body, phase) = self.encode_body(text, 0)?;
-        let mut end = String::from("F0");
-        for _ in 0..close_padding((phase + 2) % 4) {
-            end.push('0');
-        }
-        Ok((body, end))
-    }
-
-    /// Encode a text segment starting at an arbitrary phase, without the final
-    /// F0. Returns the body and the phase after it.
-    pub fn encode_body(&self, text: &str, start_phase: u8) -> Result<(String, u8)> {
-        let chars: Vec<char> = text.chars().collect();
-        let n = chars.len();
-        let mut cost = vec![[0u64; 4]; n + 1];
-        let mut best: Vec<[Option<Step>; 4]> = vec![[None; 4]; n + 1];
-        let mut entries: Vec<u32> = Vec::new();
-        for i in (0..n).rev() {
-            // Only entries that really start here, plus the universal escape.
-            self.matching_entries(&chars, i, &mut entries);
-            let fallback_code = format!("F1{:06X}", chars[i] as u32);
-            let fallback_literal = chars[i].to_string();
-            let fallback_cadence = CADENCE.contains(chars[i]);
-            // A pathological caller could request phase >= 4; normalize to the
-            // only four semantic phases.
-            for p in 0..4u8 {
-                let mut chosen: Option<(u64, u32, usize, u8)> = None;
-                for entry in entries.iter().copied().chain(std::iter::once(FALLBACK)) {
-                    let (code_len, lit_chars, cadence) = if entry == FALLBACK {
-                        (fallback_code.len(), 1usize, fallback_cadence)
-                    } else {
-                        let e = &self.lexicon.entries[entry as usize];
-                        (
-                            e.code.len(),
-                            e.literal.chars().count(),
-                            is_cadence_literal(&e.literal),
-                        )
-                    };
-                    let after = ((p as usize + code_len) % 4) as u8;
-                    let pad = if cadence { close_padding(after) } else { 0 };
-                    let q = ((after as usize + pad) % 4) as u8;
-                    let c = (code_len + pad) as u64;
-                    let total = c
-                        .checked_add(cost[i + lit_chars][q as usize])
-                        .ok_or_else(|| Error::Codec("cost overflow".into()))?;
-                    let candidate = (total, entry, pad, q);
-                    chosen = Some(match chosen {
-                        None => candidate,
-                        Some(cur) => {
-                            if self.better_entry(
-                                &candidate,
-                                &cur,
-                                &fallback_code,
-                                &fallback_literal,
-                            ) {
-                                candidate
-                            } else {
-                                cur
-                            }
-                        }
-                    });
-                }
-                let (total, entry, pad, q) =
-                    chosen.ok_or_else(|| Error::Codec("no encoding option".into()))?;
-                cost[i][p as usize] = total;
-                best[i][p as usize] = Some(Step {
-                    entry,
-                    pad: pad as u8,
-                    next_phase: q,
-                    lit_chars: match entry {
-                        FALLBACK => 1,
-                        e => self.lexicon.entries[e as usize].literal.chars().count() as u32,
-                    },
-                });
-            }
-        }
-        let mut out = String::new();
-        let mut i = 0usize;
-        let mut p = start_phase % 4;
-        while i < n {
-            let step = best[i][p as usize]
-                .ok_or_else(|| Error::Codec(format!("no path at char {i}, phase {p}")))?;
-            if step.entry == FALLBACK {
-                out.push_str(&format!("F1{:06X}", chars[i] as u32));
-            } else {
-                out.push_str(&self.lexicon.entries[step.entry as usize].code);
-            }
-            for _ in 0..step.pad {
-                out.push('0');
-            }
-            i += step.lit_chars as usize;
-            p = step.next_phase;
-        }
-        Ok((out, p))
-    }
-
-    /// Documented tie-break: `(cost, code, literal, pad, next_phase)`.
-    fn better_entry(
-        &self,
-        candidate: &(u64, u32, usize, u8),
-        current: &(u64, u32, usize, u8),
-        fallback_code: &str,
-        fallback_literal: &str,
-    ) -> bool {
-        let (code_a, literal_a) = self.entry_text(candidate.1, fallback_code, fallback_literal);
-        let (code_b, literal_b) = self.entry_text(current.1, fallback_code, fallback_literal);
-        (candidate.0, code_a, literal_a, candidate.2, candidate.3)
-            < (current.0, code_b, literal_b, current.2, current.3)
-    }
-
-    fn entry_text<'a>(
-        &'a self,
-        entry: u32,
-        fallback_code: &'a str,
-        fallback_literal: &'a str,
-    ) -> (&'a str, &'a str) {
-        if entry == FALLBACK {
-            (fallback_code, fallback_literal)
-        } else {
-            let e = &self.lexicon.entries[entry as usize];
-            (e.code.as_str(), e.literal.as_str())
-        }
     }
 
     /// Encode a sequence of semantic actions, inserting explicit controls in

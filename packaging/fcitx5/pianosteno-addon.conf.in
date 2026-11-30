@@ -1,0 +1,12 @@
+[Addon]
+Name=PianoSteno
+Category=InputMethod
+Version=0.2.0
+Library=libpianosteno
+Type=SharedLibrary
+OnDemand=True
+Configurable=False
+IMRegisterMethod=None
+
+[Dependencies]
+0=core

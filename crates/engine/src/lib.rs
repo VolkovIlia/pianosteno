@@ -26,7 +26,10 @@ pub use events::{authorized_cells, events_for_cells};
 pub use misc::{max_bridge_cells, phase_label};
 pub use score::{cells_for_digits, hints_from_codec, score_for_cells, score_for_digits};
 pub use session::{RuntimeMetrics, SessionCommand, SessionRuntime};
-pub use state::{EngineConfig, EngineEffect, EngineSnapshot, EngineState, RejectReason};
+pub use state::{
+    CellObservation, EngineConfig, EngineEffect, EngineSnapshot, EngineState, ObservedAttack,
+    RejectReason,
+};
 pub use text::{apply_simple, effects_to_text};
 
 pub struct Engine {

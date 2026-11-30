@@ -4,6 +4,7 @@
 //! never decides where a user's text lives. Every revision goes through one
 //! ordered queue: a failed write stays visible and is retried, never dropped.
 
+use crate::ui::StatusKind;
 use crate::PianoStenoApp;
 use crate::SessionRecord;
 use pianosteno_editor::storage::Storage;
@@ -17,6 +18,44 @@ use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Everything a replay header must report about the session that produced it.
+/// Captured at session start/source switch, never hardcoded at export time.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionMeta {
+    pub source: pianosteno_model::SourceIdRef,
+    pub source_kind: pianosteno_midi_io::SourceKind,
+    pub caps: pianosteno_model::SourceCaps,
+    pub timing: pianosteno_model::TimingMode,
+    pub bpm: u16,
+    pub decode_mode: pianosteno_stenocode::DecodeMode,
+    pub session_start: pianosteno_model::Micros,
+    pub generation: u32,
+}
+
+impl SessionMeta {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        source: pianosteno_model::SourceIdRef,
+        source_kind: pianosteno_midi_io::SourceKind,
+        caps: pianosteno_model::SourceCaps,
+        timing: pianosteno_model::TimingMode,
+        bpm: u16,
+        session_start: pianosteno_model::Micros,
+        generation: u32,
+    ) -> Self {
+        Self {
+            source,
+            source_kind,
+            caps,
+            timing,
+            bpm,
+            decode_mode: pianosteno_stenocode::DecodeMode::V1,
+            session_start,
+            generation,
+        }
+    }
+}
 
 pub const DB_NAME: &str = "pianosteno.sqlite";
 /// Backlog limit: beyond this the UI refuses new input rather than losing it.
@@ -196,64 +235,88 @@ impl PianoStenoApp {
     pub(crate) fn save_text(&mut self) {
         let p = self.export_dir().join("desktop-session.txt");
         match std::fs::write(&p, self.doc.text().as_bytes()) {
-            Ok(()) => self.status = format!("wrote {}", p.display()),
-            Err(e) => self.status = format!("save text: {e}"),
+            Ok(()) => self
+                .ui
+                .set_status(StatusKind::Info, format!("Записано {}", p.display())),
+            Err(e) => self
+                .ui
+                .set_status(StatusKind::Error, format!("Сохранение текста: {e}")),
         }
     }
 
     pub(crate) fn export_replay(&mut self) {
         if self.records.is_empty() {
-            self.status = "no MIDI events to export".into();
+            self.ui
+                .set_status(StatusKind::Warn, "Нет событий для экспорта replay.");
             return;
         }
         let lines = self.replay_lines();
         let text = match jsonl(&lines) {
             Ok(t) => t,
             Err(e) => {
-                self.status = format!("replay JSON: {e}");
+                self.ui
+                    .set_status(StatusKind::Error, format!("replay JSON: {e}"));
                 return;
             }
         };
         let p = self.export_dir().join("desktop-session.replay.jsonl");
         match std::fs::write(&p, text) {
-            Ok(()) => self.status = format!("wrote {}", p.display()),
-            Err(e) => self.status = format!("replay: {e}"),
+            Ok(()) => self
+                .ui
+                .set_status(StatusKind::Info, format!("Записано {}", p.display())),
+            Err(e) => self
+                .ui
+                .set_status(StatusKind::Error, format!("replay: {e}")),
         }
     }
 
     fn replay_header(&self) -> ReplayHeader {
-        let caps = self.snapshot.caps;
-        ReplayHeader {
-            schema_version: REPLAY_SCHEMA_VERSION,
-            session: "desktop".into(),
-            profile_id: self.profile.profile_id().into(),
-            codebook_sha256: self
-                .carrier
+        header_from_meta(
+            &self.meta,
+            self.profile,
+            self.carrier
                 .content_hash()
                 .map(|h| h.to_hex())
                 .unwrap_or_default(),
-            lexicon_sha256: self
-                .lexicon
+            self.lexicon
                 .content_hash()
                 .map(|h| h.to_hex())
                 .unwrap_or_default(),
-            source: source_name(self.runtime.source()),
-            source_kind: pianosteno_midi_io::SourceKind::Qwerty,
-            synthetic: caps.synthetic,
-            caps: Some(caps),
-            start_state: 0,
-            bpm_milli: self.bpm as u32 * 1000,
-            origin_us: self.session_start.0,
-            clock: "host-monotonic".into(),
-            timing: pianosteno_model::TimingMode::Elastic,
-            decode_mode: pianosteno_stenocode::DecodeMode::V1,
-            performance: pianosteno_midi_io::replay::Performance::Actual,
-            generation: self.generation,
-        }
+        )
     }
 
     fn replay_lines(&self) -> Vec<ReplayLine> {
         lines_for(&self.replay_header(), &self.records)
+    }
+}
+
+/// Build the replay header from the session that actually ran. No field is
+/// hardcoded at export time: source kind, caps, timing, bpm and generation all
+/// come from `SessionMeta`.
+pub(crate) fn header_from_meta(
+    meta: &SessionMeta,
+    profile: pianosteno_carrier::CarrierKind,
+    codebook_sha256: String,
+    lexicon_sha256: String,
+) -> ReplayHeader {
+    ReplayHeader {
+        schema_version: REPLAY_SCHEMA_VERSION,
+        session: "desktop".into(),
+        profile_id: profile.profile_id().into(),
+        codebook_sha256,
+        lexicon_sha256,
+        source: source_name(meta.source),
+        source_kind: meta.source_kind,
+        synthetic: meta.caps.synthetic,
+        caps: Some(meta.caps),
+        start_state: 0,
+        bpm_milli: meta.bpm as u32 * 1000,
+        origin_us: meta.session_start.0,
+        clock: "host-monotonic".into(),
+        timing: meta.timing,
+        decode_mode: meta.decode_mode,
+        performance: pianosteno_midi_io::replay::Performance::Actual,
+        generation: meta.generation,
     }
 }
 
@@ -308,142 +371,5 @@ fn jsonl(lines: &[ReplayLine]) -> Result<String, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use pianosteno_model::{Action, EntryMode, TokenKind};
-    use std::collections::HashMap;
-    use std::os::unix::fs::PermissionsExt;
-
-    fn resolve(pairs: &[(&str, &str)]) -> Result<PathBuf, String> {
-        let map: HashMap<String, OsString> = pairs
-            .iter()
-            .map(|(k, v)| ((*k).to_string(), OsString::from(*v)))
-            .collect();
-        resolve_data_dir(|key| map.get(key).cloned())
-    }
-
-    #[test]
-    fn data_dir_prefers_explicit_then_xdg_then_home() {
-        assert_eq!(
-            resolve(&[("PIANOSTENO_DATA_DIR", "/a")]).unwrap(),
-            PathBuf::from("/a")
-        );
-        assert_eq!(
-            resolve(&[("XDG_DATA_HOME", "/x"), ("HOME", "/h")]).unwrap(),
-            PathBuf::from("/x/pianosteno")
-        );
-        assert_eq!(
-            resolve(&[("HOME", "/h")]).unwrap(),
-            PathBuf::from("/h/.local/share/pianosteno")
-        );
-        let err = resolve(&[]).unwrap_err();
-        assert!(err.contains("no data directory"), "{err}");
-    }
-
-    #[test]
-    fn data_dir_is_absolute_and_cwd_independent() {
-        let dir = resolve(&[("HOME", "/home/someone")]).unwrap();
-        assert!(dir.is_absolute());
-        assert!(!dir.to_string_lossy().contains("target"));
-    }
-
-    #[test]
-    fn every_action_survives_close_reopen() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut init = init_storage_in(dir.path().to_path_buf());
-        assert!(init.error.is_none(), "{:?}", init.error);
-        let mut doc = std::mem::take(&mut init.doc);
-        let mut storage = init.storage.take();
-        let mut queue = WriteQueue::default();
-
-        let actions = [
-            Action::insert_literal("Привет", TokenKind::Word),
-            Action::insert_literal(" ", TokenKind::Space),
-            Action::insert_literal("мир", TokenKind::Word),
-            Action::DeleteGrapheme,
-            Action::UndoToken,
-            Action::SetMode {
-                mode: EntryMode::Formatted,
-            },
-            Action::ToggleLiteralMode,
-            Action::insert_literal("xъ", TokenKind::Literal),
-            Action::ToggleLiteralMode,
-            Action::FinishParagraph {
-                newline: pianosteno_model::NewlineKind::Lf,
-            },
-            Action::insert_literal("итог", TokenKind::Word),
-        ];
-        for _ in 0..5 {
-            for action in actions.clone() {
-                doc.apply(action).unwrap();
-                queue.push(doc.journal().last().unwrap().clone());
-                assert!(queue.flush(storage.as_mut(), &doc), "{:?}", queue.error);
-            }
-        }
-        let expected_text = doc.text().to_string();
-        let expected_revision = doc.revision();
-        let expected_mode = doc.mode();
-        let expected_literal = doc.literal_mode();
-        drop(storage);
-
-        let reopened = init_storage_in(dir.path().to_path_buf());
-        assert!(reopened.error.is_none(), "{:?}", reopened.error);
-        assert_eq!(reopened.doc.text(), expected_text);
-        assert_eq!(reopened.doc.revision(), expected_revision);
-        assert_eq!(reopened.doc.mode(), expected_mode);
-        assert_eq!(reopened.doc.literal_mode(), expected_literal);
-        assert!(reopened.queue.pending.is_empty());
-        reopened
-            .storage
-            .as_ref()
-            .unwrap()
-            .verify_journal(DOCUMENT_ID)
-            .expect("journal verifies after reopen");
-    }
-
-    #[test]
-    fn db_error_is_visible_and_retried() {
-        let dir = tempfile::tempdir().unwrap();
-        let init = init_storage_in(dir.path().to_path_buf());
-        let mut storage = init.storage;
-        let mut queue = WriteQueue::default();
-        let mut doc = Document::new();
-        doc.apply(Action::insert_literal("a", TokenKind::Literal))
-            .unwrap();
-        queue.push(doc.journal().last().unwrap().clone());
-        assert!(queue.flush(storage.as_mut(), &doc));
-
-        // Force a write failure, then prove the queue survives and retries.
-        let mut storage = storage.take().unwrap();
-        storage.set_page_limit_for_test(2);
-        doc.apply(Action::insert_literal(
-            "x".repeat(200_000),
-            TokenKind::Literal,
-        ))
-        .unwrap();
-        queue.push(doc.journal().last().unwrap().clone());
-        assert!(!queue.flush(Some(&mut storage), &doc));
-        assert!(queue.error.is_some(), "the failure must be visible");
-        assert_eq!(queue.pending.len(), 1, "the revision stays queued");
-        assert_eq!(queue.persisted_revision, 1);
-
-        storage.set_page_limit_for_test(100_000);
-        assert!(queue.flush(Some(&mut storage), &doc));
-        assert!(queue.error.is_none());
-        assert_eq!(queue.persisted_revision, 2);
-        assert!(queue.pending.is_empty());
-    }
-
-    #[test]
-    fn read_only_dir_blocks_persistence_visibly() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().to_path_buf();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o555)).unwrap();
-        let init = init_storage_in(path.join("data"));
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-        assert!(init.storage.is_none(), "no storage may be opened");
-        let error = init.error.expect("the failure must be visible");
-        assert!(error.starts_with("storage error"), "{error}");
-        assert!(init.doc.text().is_empty(), "the document stays editable");
-    }
-}
+#[path = "persist_tests.rs"]
+mod tests;

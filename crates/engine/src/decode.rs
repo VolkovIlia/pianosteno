@@ -1,12 +1,18 @@
 //! Cell recognition and decoder commit: accepted prefixes, explicit recovery.
 
 use crate::cell::CollectingCell;
-use crate::{Engine, EngineEffect, EngineState, RejectReason};
+use crate::{CellObservation, Engine, EngineEffect, EngineState, ObservedAttack, RejectReason};
 use pianosteno_model::{Action, Digit, Phase, TokenKind};
 use pianosteno_stenocode::DecodeEvent;
 
 impl Engine {
-    pub(crate) fn add_onset(&mut self, slot: u32, pitch: u8) -> Vec<EngineEffect> {
+    pub(crate) fn add_onset(
+        &mut self,
+        slot: u32,
+        pitch: u8,
+        t_us: u64,
+        velocity: u8,
+    ) -> Vec<EngineEffect> {
         let max_slot = self.carrier.slots_per_cell() as u32;
         let cell_index = self
             .collecting
@@ -22,6 +28,12 @@ impl Engine {
         }
         let cell = self.collecting.as_mut().expect("collecting cell exists");
         *cell.onsets.entry((slot, pitch)).or_insert(0) += 1;
+        cell.raw.push(ObservedAttack {
+            slot,
+            pitch,
+            t_us,
+            velocity,
+        });
         self.pending_effect()
     }
 
@@ -58,24 +70,24 @@ impl Engine {
                 cell.index,
             );
         };
-        self.feed_digit(cell.index, phase, digit, observed)
+        self.feed_digit(cell, phase, digit, observed)
     }
 
     fn feed_digit(
         &mut self,
-        cell: u64,
+        cell: CollectingCell,
         phase: Phase,
         digit: Digit,
         observed: String,
     ) -> Vec<EngineEffect> {
         if self.decoder.pending().is_empty() {
-            debug_assert_eq!(cell, self.cell_index);
+            debug_assert_eq!(cell.index, self.cell_index);
             self.checkpoint = Some(self.decoder.clone());
-            self.checkpoint_cell = Some(cell);
+            self.checkpoint_cell = Some(cell.index);
         }
         match self.decoder.push(digit.to_hex()) {
-            Ok(events) => self.commit_accepted(cell, phase, digit, observed, events),
-            Err(e) => self.commit_rejected(cell, phase, digit, e.to_string()),
+            Ok(events) => self.commit_accepted(&cell, phase, digit, observed, events),
+            Err(e) => self.commit_rejected(cell.index, phase, digit, e.to_string()),
         }
     }
 
@@ -112,22 +124,41 @@ impl Engine {
 
     fn commit_accepted(
         &mut self,
-        cell: u64,
+        cell: &CollectingCell,
         phase: Phase,
         digit: Digit,
         observed: String,
         events: Vec<DecodeEvent>,
     ) -> Vec<EngineEffect> {
-        let mut fx = vec![EngineEffect::CellAccepted {
-            cell,
+        let expected = self.carrier.cell(phase, digit).map(|c| c.onsets());
+        let expected = match expected {
+            Ok(expected) => expected,
+            // Unreachable for a recognized digit; reject rather than unwrap.
+            Err(e) => return self.commit_rejected(cell.index, phase, digit, e.to_string()),
+        };
+        let observation = CellObservation {
+            cell: cell.index,
             phase: phase.0,
             digit: digit.0,
-            observed,
-        }];
+            expected,
+            observed: cell.raw.clone(),
+            origin_us: cell.origin_us.0,
+            slot_us: self.slot_us,
+            caps: self.caps,
+        };
+        let mut fx = vec![
+            EngineEffect::CellObservation(observation),
+            EngineEffect::CellAccepted {
+                cell: cell.index,
+                phase: phase.0,
+                digit: digit.0,
+                observed,
+            },
+        ];
         for ev in events {
-            self.apply_decode_event(ev, cell, &mut fx);
+            self.apply_decode_event(ev, cell.index, &mut fx);
         }
-        self.finish_accept(cell, &mut fx);
+        self.finish_accept(cell.index, &mut fx);
         fx
     }
 

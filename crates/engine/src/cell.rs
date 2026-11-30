@@ -1,5 +1,6 @@
 //! A cell under construction before it is recognized as a digit.
 
+use crate::ObservedAttack;
 use pianosteno_model::{GestureSignature, Micros, Pitch, QuantizedOnset, Slot};
 use std::collections::BTreeMap;
 
@@ -8,6 +9,9 @@ pub(crate) struct CollectingCell {
     pub(crate) index: u64,
     pub(crate) origin_us: Micros,
     pub(crate) onsets: BTreeMap<(u32, u8), u32>,
+    /// Every attack in arrival order, duplicates included, with absolute time
+    /// and velocity. Recognition still uses `onsets` only.
+    pub(crate) raw: Vec<ObservedAttack>,
 }
 
 impl CollectingCell {
@@ -16,6 +20,7 @@ impl CollectingCell {
             index,
             origin_us,
             onsets: BTreeMap::new(),
+            raw: Vec::new(),
         }
     }
 

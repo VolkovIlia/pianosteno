@@ -1,0 +1,13 @@
+[Unit]
+Description=PianoSteno IME service
+Documentation=file:%h/.local/share/doc/pianosteno/05_SYSTEM_IME.md
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/pianosteno-ime-service --profiles %h/.local/share/pianosteno/profiles
+Restart=on-failure
+Environment=XDG_RUNTIME_DIR=%t
+
+[Install]
+WantedBy=default.target

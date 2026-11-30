@@ -1,0 +1,35 @@
+   Compiling pianosteno-desktop v0.2.0 (/home/volk/vibeprojects/piano/crates/desktop)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 28s
+     Running tests/ui_flow.rs (target/debug/deps/ui_flow-81797229f5ac9d22)
+
+running 12 tests
+test adaptive_selection_changes_when_a_skill_is_due ... ok
+test dictionary_audition_does_not_feed_the_engine ... 
+thread 'dictionary_audition_does_not_feed_the_engine' (1597408) panicked at crates/desktop/tests/ui_flow.rs:83:5:
+assertion failed: h.prepare_selected_search_result(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test focus_loss_releases_keys_and_commits_nothing ... ok
+test free_writing_oov_word_goes_through_unicode_literals ... ok
+test lesson_target_text_is_exact ... ok
+test rejected_gesture_requires_explicit_retry ... 
+thread 'rejected_gesture_requires_explicit_retry' (1597431) panicked at crates/desktop/tests/ui_flow.rs:75:5:
+assertion failed: h.wait_until_ms(2000, |h| h.recovery().is_none())
+FAILED
+test search_only_prepares_and_never_commits ... ok
+test simulator_evidence_never_updates_technique_skills ... ok
+test switching_pages_preserves_text_and_phase ... ok
+test system_mode_stops_local_input ... ok
+test transcription_progress_matches_the_target_prefix ... ok
+test undo_preserves_the_musical_phase ... ok
+
+failures:
+
+failures:
+    dictionary_audition_does_not_feed_the_engine
+    rejected_gesture_requires_explicit_retry
+
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.72s
+
+error: test failed, to rerun pass `-p pianosteno-desktop --test ui_flow`
+exit=101

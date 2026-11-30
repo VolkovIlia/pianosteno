@@ -168,11 +168,11 @@ impl Engine {
 
     fn apply_lifecycle(&mut self, source: u16, t: Micros, msg: MidiMessage) -> Vec<EngineEffect> {
         match self.lifecycle.apply(source, msg) {
-            LifecycleOutcome::Attack { key, .. } => {
+            LifecycleOutcome::Attack { key, velocity, .. } => {
                 if self.state != EngineState::AwaitCell && self.state != EngineState::Collecting {
                     return Vec::new();
                 }
-                self.on_attack(t, key)
+                self.on_attack(t, key, velocity)
             }
             LifecycleOutcome::Reset { fault } => {
                 let reason = RejectReason::Lifecycle {

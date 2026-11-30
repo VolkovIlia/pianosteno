@@ -1,0 +1,16 @@
+[package]
+name = "pianosteno-vocabulary"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+pianosteno-model.workspace = true
+pianosteno-carrier.workspace = true
+pianosteno-stenocode.workspace = true
+pianosteno-compiler.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = { workspace = true }

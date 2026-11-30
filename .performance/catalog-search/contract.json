@@ -1,0 +1,72 @@
+{
+  "mode": "Research",
+  "problem": "Rank lexicon search results for a query under a fixed result limit without changing the exact order contract.",
+  "input_dimensions": "N = catalog entries, Q = probe queries per iteration, L = result limit (12), I = iterations",
+  "scale": "N = 415 fixture entries; Q = 107; L = 12; I = 200; the production bundle has 25,141 words and uses the same code path",
+  "distribution": "real frequency fixture literals, single letters, empty query, Cyrillic, yo, punctuation, and adversarial misses (zzzz)",
+  "constraints": "No per-frame unbounded work; memory bounded by L; the ranked code sequence must be byte-identical to the baseline",
+  "invariant": "For every query and limit, the candidate emits exactly the baseline's ordered CatalogEntry codes; the output digest is the oracle",
+  "oracle": "Byte-identical stdout digest from both implementations over the same fixture and probes",
+  "choice": "bounded top-k insertion",
+  "workload": "../../fixtures/frequency_sample.tsv",
+  "build": "cargo build --release -p pianosteno-desktop --example catalog_bench (same compiler and flags for both commands)",
+  "verify": "dl-contract .performance/catalog-search/contract.json && cargo test -p pianosteno-desktop --lib catalog && dl-perf-gate .performance/catalog-search/contract.json --isolated --candidate-dir .",
+  "computational_model": "T(N,Q,L) = Theta(Q*(N*c_rank + M*log L)) for the candidate, where M is the number of matches and the insertion is O(log L) per improving match; the baseline pays Theta(Q*(N*c_rank + M log M))",
+  "lower_bound": "Any exact-substring ranking must inspect every entry, so Omega(Q*N) character work is the floor; the candidate adds only O(Q*M*log L)",
+  "alternatives": [
+    {
+      "algorithm": "full match collection with full sort",
+      "time": "Theta(Q*(N + M log M))",
+      "space": "Theta(M) entries plus the match vector",
+      "assumptions": "M can approach N for broad substring probes; sorting all matches is wasted work when L is fixed"
+    },
+    {
+      "algorithm": "bounded top-k insertion",
+      "time": "Theta(Q*(N + M log L))",
+      "space": "Theta(L)",
+      "assumptions": "L is small and fixed (12 in the writing aside, 40 in the dictionary); ties are ordered by (rank, level, code)"
+    },
+    {
+      "algorithm": "prefix trie with cached top-k per prefix",
+      "time": "Theta(Q*(P + L)) after Theta(N*P) build",
+      "space": "Theta(N*P + nodes*L)",
+      "assumptions": "queries repeat and memory grows with the catalog; rejected because the catalog is built once per launch and queries are mostly unique"
+    }
+  ],
+  "budget": {
+    "max_wall_ratio": 1.15
+  },
+  "ci_inconclusive": "advisory",
+  "benchmark": {
+    "baseline": [
+      "cargo",
+      "run",
+      "--release",
+      "-q",
+      "-p",
+      "pianosteno-desktop",
+      "--example",
+      "catalog_bench",
+      "--",
+      "full",
+      "200"
+    ],
+    "candidate": [
+      "cargo",
+      "run",
+      "--release",
+      "-q",
+      "-p",
+      "pianosteno-desktop",
+      "--example",
+      "catalog_bench",
+      "--",
+      "bounded",
+      "200"
+    ],
+    "expected": "expected.txt",
+    "candidate_root": ".",
+    "operations_per_input": 1,
+    "wall_seconds": 60.0
+  }
+}

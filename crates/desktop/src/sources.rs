@@ -1,5 +1,6 @@
 //! ALSA sessions, port discovery, and score export actions.
 
+use crate::ui::StatusKind;
 use crate::PianoStenoApp;
 use pianosteno_midi_io::{alsa, bounded_queue, SOURCE_ALSA, SOURCE_QWERTY};
 use pianosteno_model::{SourceCaps, SourceIdRef};
@@ -12,7 +13,7 @@ impl PianoStenoApp {
         let (client, port) = match parse_port(&self.port_input) {
             Ok(pair) => pair,
             Err(message) => {
-                self.status = message.into();
+                self.ui.set_status(StatusKind::Error, message);
                 return;
             }
         };
@@ -20,21 +21,28 @@ impl PianoStenoApp {
         match alsa::open_input(Some((client, port)), tx, self.clock.clone()) {
             Ok(session) => {
                 let caps = session.caps();
-                match self.start_session(SourceIdRef(SOURCE_ALSA), caps, Some(rx)) {
+                match self.start_session(
+                    SourceIdRef(SOURCE_ALSA),
+                    caps,
+                    pianosteno_midi_io::SourceKind::Hardware,
+                    Some(rx),
+                ) {
                     Ok(()) => {
                         self.alsa = Some(session);
-                        self.status = format!(
-                            "ALSA connected to {client}:{port}; music session reset; text preserved"
+                        self.ui.set_status(
+                            StatusKind::Info,
+                            format!("ALSA {client}:{port}: сессия запущена; текст сохранён"),
                         );
                     }
                     Err(e) => {
                         let mut session = session;
                         session.stop();
-                        self.status = format!("ALSA session: {e}");
+                        self.ui
+                            .set_status(StatusKind::Error, format!("ALSA сессия: {e}"));
                     }
                 }
             }
-            Err(e) => self.status = format!("ALSA: {e}"),
+            Err(e) => self.ui.set_status(StatusKind::Error, format!("ALSA: {e}")),
         }
     }
 
@@ -42,9 +50,19 @@ impl PianoStenoApp {
         if let Some(mut s) = self.alsa.take() {
             s.stop();
         }
-        match self.start_session(SourceIdRef(SOURCE_QWERTY), SourceCaps::qwerty(), None) {
-            Ok(()) => self.status = "ALSA disconnected; QWERTY session restarted".into(),
-            Err(e) => self.status = format!("source switch: {e}"),
+        match self.start_session(
+            SourceIdRef(SOURCE_QWERTY),
+            SourceCaps::qwerty(),
+            pianosteno_midi_io::SourceKind::Qwerty,
+            None,
+        ) {
+            Ok(()) => self.ui.set_status(
+                StatusKind::Info,
+                "ALSA отключён; сессия QWERTY перезапущена.",
+            ),
+            Err(e) => self
+                .ui
+                .set_status(StatusKind::Error, format!("смена источника: {e}")),
         }
     }
 
@@ -52,21 +70,31 @@ impl PianoStenoApp {
         match alsa::list_ports() {
             Ok(ps) => {
                 self.ports = ps.into_iter().map(describe_port).collect();
-                self.status = format!("{} ports", self.ports.len());
+                self.ui.set_status(
+                    StatusKind::Info,
+                    format!("Портов ALSA: {}", self.ports.len()),
+                );
             }
-            Err(e) => self.status = format!("ports: {e}"),
+            Err(e) => self.ui.set_status(StatusKind::Error, format!("порты: {e}")),
         }
     }
 
     pub(crate) fn export_midi(&mut self) {
         let Some(score) = &self.score else {
-            self.status = "nothing accepted to export".into();
+            self.ui.set_status(
+                StatusKind::Warn,
+                "Нечего экспортировать: нет принятых ячеек.",
+            );
             return;
         };
         let p = PathBuf::from(&self.export_path);
         match pianosteno_midi_io::write_score_smf(score, &p) {
-            Ok(()) => self.status = format!("wrote {}", p.display()),
-            Err(e) => self.status = format!("export: {e}"),
+            Ok(()) => self
+                .ui
+                .set_status(StatusKind::Info, format!("Записано {}", p.display())),
+            Err(e) => self
+                .ui
+                .set_status(StatusKind::Error, format!("экспорт MIDI: {e}")),
         }
     }
 }

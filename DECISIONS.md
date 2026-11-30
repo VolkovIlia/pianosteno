@@ -54,3 +54,47 @@ Date: 2026-11-29. This file records decisions actually implemented in this works
   it cannot.
 - **Version 0.2.0.** Breaking artifact schemas: bundles 2, replay 2, storage 4.
   Score schema stays 1.
+
+## 0.2.0 UI/UX and system-input decisions
+
+- **D-017 — Native egui reproduction of the HTML UX.** `PianoSteno.html` is an
+  executable reference; the product surface is Rust/egui with one `Theme` token
+  source, one shell, real staff/keyboard widgets and seven live pages. No web
+  view, no second layout convention. *Reconsider if* a native toolkit preserves
+  every contract and accessibility check with less code.
+- **D-018 — PulseAudio simple API via `dlopen`.** Sound is PulseAudio/PipeWire
+  through `libpulse-simple.so.0` loaded at runtime (S16LE, 48 kHz, mono), with a
+  dedicated render thread and a bounded `try_send` command queue. Missing
+  library/server yields `AudioStatus::Unavailable{reason}` and disables sound;
+  no silent fallback. *Reconsider if* a distro-guaranteed backend removes the
+  runtime probe without adding a system dependency.
+- **D-019 — One local writing session; the external IME is the only alternative
+  sink.** Learn, Write and Transcribe share one document and one engine session.
+  Arming system input stops local input; the local document receives nothing.
+  Disarming restores it. There is never a second decoder. *Reconsider if* a
+  documented multi-document model preserves the one-sink invariant.
+- **D-020 — Versioned IME protocol with focus epochs and unknown delivery.**
+  Frames are magic + length + JSON (`MAGIC` `PSME`, version 1, ≤ 64 KiB);
+  `focus_epoch` gates arm/key/ack/disarm; commit ids are service-issued,
+  deduplicated and never retried. `UnknownDelivery` disarms and warns the user.
+  *Reconsider if* a platform API provides a synchronous, idempotent commit with
+  a stronger acknowledgement.
+- **D-021 — External undo/delete unsupported rather than guessed.** TSF, IMK and
+  Fcitx adapters cannot safely reproduce the editor's surrounding-text history,
+  so `UndoToken`, `DeleteGrapheme` and `CancelPrefix` are rejected externally and
+  the editor keeps its own undo. *Reconsider if* a platform exposes a verified
+  surrounding-text/undo contract.
+- **D-022 — Measured observations are additive.** Each accepted cell emits
+  `CellObservation` (expected signature, raw attacks with absolute time and
+  velocity, origin, slot width, caps) before `CellAccepted`. Decoder, carrier,
+  phase and text semantics are unchanged; only hardware (`!caps.synthetic`)
+  observations update pitch, rhythm and chord-evenness evidence.
+
+- **D-023 — Catalog search uses bounded top-k, not a full sort.** Search ranks
+  with the same `(rank, level, code)` key in both implementations; the candidate
+  keeps only the requested limit, so memory and sort work are bounded by the
+  limit rather than by the match count. A dual-implementation unit test and a
+  paired digest oracle enforce identical results. Measured median ratio 0.9582
+  (95% interval 0.9522–0.9633) against a 1.15 budget;
+  `.performance/catalog-search/contract.json`. A prefix index was rejected
+  because the catalog is built once per launch and queries are mostly unique.

@@ -3,6 +3,7 @@
 
 pub mod codec;
 pub mod decoder;
+mod encoder;
 pub mod lexicon;
 
 pub use codec::*;

@@ -1,0 +1,9 @@
+PASS: checksums match
+PASS: CLI starts
+PASS: desktop and IME service start
+PASS: fixtures, UI/platform docs, systemd unit, install script and manifest present
+PASS: package manifest is honest about the Fcitx/TSF/IMK build state
+PASS: selected bundle validates
+PASS: carrier profile verifies
+PASS: encode smoke
+PASS: encode -> replay -> decode round trip

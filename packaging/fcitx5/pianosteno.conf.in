@@ -1,0 +1,5 @@
+[InputMethod]
+Name=PianoSteno
+Icon=fcitx-pianosteno
+LangCode=ru
+Addon=pianosteno

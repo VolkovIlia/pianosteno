@@ -13,6 +13,11 @@ members = [
     "crates/compiler",
     "crates/desktop",
     "crates/cli",
+    "crates/audio",
+    "crates/vocabulary",
+    "crates/session_host",
+    "crates/ime_proto",
+    "crates/ime_service",
 ]
 
 [workspace.package]
@@ -33,6 +38,11 @@ pianosteno-engine = { path = "crates/engine" }
 pianosteno-editor = { path = "crates/editor" }
 pianosteno-learning = { path = "crates/learning" }
 pianosteno-compiler = { path = "crates/compiler" }
+pianosteno-audio = { path = "crates/audio" }
+pianosteno-vocabulary = { path = "crates/vocabulary" }
+pianosteno-session-host = { path = "crates/session_host" }
+pianosteno-ime-proto = { path = "crates/ime_proto" }
+pianosteno-ime-service = { path = "crates/ime_service" }
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -45,7 +55,7 @@ unicode-segmentation = "1.13.3"
 midly = "0.5.3"
 proptest = "1.12.0"
 libc = "0.2"
-eframe = { version = "0.37.0", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+eframe = { version = "0.37.0", default-features = false, features = ["default_fonts", "glow", "wayland", "x11", "accesskit", "clipboard"] }
 egui = "0.37.0"
 tempfile = "3"
 

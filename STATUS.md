@@ -1,8 +1,8 @@
 # Status
 
 - Version: `0.2.0`
-- Commit: `cdc0c6df27e92a3c53ad6375b3d60a36a52f7262` (2026-11-30T03:18:52+03:00)
-- Describe: `cdc0c6d-dirty`
+- Commit: `93f74784a4e3e60fa49048cd703e6011c291dd63` (2026-11-30T03:19:39+03:00)
+- Describe: `93f7478-dirty`
 - Selected bundle: `transition_aware_swap-a0f814f7369a` (`ace411fdfda6…`)
 
 ## Checks
@@ -11,8 +11,8 @@
 |---|---|
 | source_verification | PASS |
 | bundle_validation | PASS |
-| package_build | PASS |
-| package_verification | PASS |
+| package_build | NOT_RUN |
+| package_verification | NOT_RUN |
 
 ## Not run in this environment
 

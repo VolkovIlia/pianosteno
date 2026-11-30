@@ -22,6 +22,29 @@ ok "checksums match"
 "$PKG/bin/pianosteno-cli" --help >/dev/null || fail "--help"
 ok "CLI starts"
 
+[ -x "$PKG/bin/pianosteno-desktop" ] || fail "desktop binary missing"
+[ -x "$PKG/bin/pianosteno-ime-service" ] || fail "IME service binary missing"
+"$PKG/bin/pianosteno-ime-service" --help >/dev/null || fail "IME service --help"
+ok "desktop and IME service start"
+
+for f in fixtures/frequency_sample.tsv docs/15_UIUX_CONTRACT.md \
+         docs/16_PLATFORM_ADAPTERS.md docs/05_SYSTEM_IME.md \
+         packaging/systemd/pianosteno-ime.service scripts/install-ime-user.sh \
+         package-manifest.json; do
+    [ -f "$PKG/$f" ] || fail "required packaged file missing: $f"
+done
+ok "fixtures, UI/platform docs, systemd unit, install script and manifest present"
+
+python3 - "$PKG/package-manifest.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    m = json.load(f)
+assert m["ime"]["fcitx_addon"] in ("BUILT", "NOT_BUILT"), m
+assert m["tsf"] == "NOT_BUILT" and m["imk"] == "NOT_BUILT", m
+assert m["binaries"], m
+PY
+ok "package manifest is honest about the Fcitx/TSF/IMK build state"
+
 BUNDLE="$(python3 - "$PKG/profiles/manifest.json" "$PKG" <<'PY'
 import json, os, sys
 manifest, root = sys.argv[1], sys.argv[2]

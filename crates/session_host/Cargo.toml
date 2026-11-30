@@ -1,0 +1,15 @@
+[package]
+name = "pianosteno-session-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+pianosteno-model.workspace = true
+pianosteno-stenocode.workspace = true
+pianosteno-midi-io.workspace = true
+pianosteno-engine.workspace = true
+
+[dev-dependencies]
+pianosteno-carrier.workspace = true

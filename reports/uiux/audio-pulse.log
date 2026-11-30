@@ -1,0 +1,7 @@
+AudioStatus: Ready { backend: "PulseAudio (pa_simple; S16LE 48 kHz mono)" }
+backend: PulseAudio (pa_simple; S16LE 48 kHz mono)
+volume accepted: true
+C4 note accepted: true
+all-off accepted: true
+final status: Ready { backend: "PulseAudio (pa_simple; S16LE 48 kHz mono)" }
+exit=0

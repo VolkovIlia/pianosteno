@@ -1,8 +1,8 @@
 # Status
 
 - Version: `0.2.0`
-- Commit: `30b8e51615229a75db8ad17d1afa0e7524c8aa65` (2026-11-30T18:09:21+03:00)
-- Describe: `30b8e51-dirty`
+- Commit: `2949a9b6eaa6c337907b798b2a304532aad6eeb3` (2026-11-30T18:14:08+03:00)
+- Describe: `2949a9b`
 - Selected bundle: `transition_aware_swap-a0f814f7369a` (`ace411fdfda6…`)
 
 ## Checks

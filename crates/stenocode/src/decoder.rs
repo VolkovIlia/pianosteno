@@ -315,7 +315,7 @@ impl<'a> Decoder<'a> {
 
 /// Convenience: decode a complete reference stream to exact text.
 pub fn decode_text(codec: &Codec, digits: &str) -> Result<String> {
-    codec.decode(digits)
+    codec.decode_reference(digits)
 }
 
 /// Format an arbitrary scalar as its universal escape plus END bridge. This is

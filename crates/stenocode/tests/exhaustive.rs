@@ -27,7 +27,7 @@ fn every_unicode_scalar_roundtrips_through_f1() {
         } else {
             format!("F1{cp:06X}F000")
         };
-        let decoded = c.decode(&stream).unwrap();
+        let decoded = c.decode_reference(&stream).unwrap();
         assert_eq!(decoded, ch.to_string(), "U+{cp:04X}");
         checked += 1;
     }
@@ -55,6 +55,6 @@ fn ten_thousand_adversarial_strings_roundtrip() {
             .map(|_| pool[(next() as usize) % pool.len()])
             .collect();
         let digits = c.encode(&s).unwrap();
-        assert_eq!(c.decode(&digits).unwrap(), s, "case {case}");
+        assert_eq!(c.decode_reference(&digits).unwrap(), s, "case {case}");
     }
 }

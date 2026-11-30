@@ -14,7 +14,7 @@ fn empty_text_is_f000() {
     let e = c.encode("").unwrap();
     println!("empty encode = {e:?}");
     assert_eq!(e, "F000");
-    println!("decode = {:?}", c.decode("F000"));
+    println!("decode = {:?}", c.decode_reference("F000"));
 }
 
 #[test]
@@ -22,7 +22,7 @@ fn direct_word_and_cadence_roundtrip() {
     let c = sample_codec();
     let d = c.encode("я не знаю.").unwrap();
     assert!(d.starts_with('1'));
-    assert_eq!(c.decode(&d).unwrap(), "я не знаю.");
+    assert_eq!(c.decode_reference(&d).unwrap(), "я не знаю.");
     assert_eq!(d.len() % 4, 0);
 }
 
@@ -32,20 +32,20 @@ fn unicode_escape_roundtrip() {
     for ch in ['😀', '𠀀', '\u{10FFFF}', '\0'] {
         let d = c.encode(&ch.to_string()).unwrap();
         assert!(d.contains("F1"));
-        assert_eq!(c.decode(&d).unwrap(), ch.to_string());
+        assert_eq!(c.decode_reference(&d).unwrap(), ch.to_string());
     }
     for ch in ['ё', 'Ё'] {
         let d = c.encode(&ch.to_string()).unwrap();
-        assert_eq!(c.decode(&d).unwrap(), ch.to_string());
+        assert_eq!(c.decode_reference(&d).unwrap(), ch.to_string());
     }
 }
 
 #[test]
 fn rejects_surrogate_and_reserved() {
     let c = sample_codec();
-    assert!(c.decode("F100D800F000").is_err());
-    assert!(c.decode("F20000").is_err());
-    assert!(c.decode("F1FFFFFFF000").is_err());
+    assert!(c.decode_reference("F100D800F000").is_err());
+    assert!(c.decode_reference("F20000").is_err());
+    assert!(c.decode_reference("F1FFFFFFF000").is_err());
 }
 
 #[test]
@@ -121,5 +121,173 @@ fn encode_body_matches_full_without_end() {
 fn exact_unicode_is_not_normalized() {
     let c = sample_codec();
     let text = "Е ё Е\u{0308} \r\n\u{a0}";
-    assert_eq!(c.decode(&c.encode(text).unwrap()).unwrap(), text);
+    assert_eq!(c.decode_reference(&c.encode(text).unwrap()).unwrap(), text);
+}
+
+fn fixture_codec() -> Codec {
+    let text = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/frequency_sample.tsv"
+    ))
+    .unwrap();
+    Codec::reference_from_rows(&parse_frequency_tsv(&text)).unwrap()
+}
+
+#[test]
+fn every_production_entry_roundtrips() {
+    let c = fixture_codec();
+    let mut checked = 0;
+    for entry in &c.lexicon.entries {
+        if entry.kind == pianosteno_model::TokenKind::Control {
+            continue;
+        }
+        let (body, end) = c.encode_parts(&entry.literal).unwrap();
+        let digits = format!("{body}{end}");
+        assert_eq!(
+            c.decode_production_text(&digits).unwrap(),
+            entry.literal,
+            "entry {} {:?}",
+            entry.code,
+            entry.literal
+        );
+        checked += 1;
+    }
+    assert!(checked > 10, "only {checked} production entries");
+}
+
+#[test]
+fn reference_decoder_rejects_production_controls_and_extensions() {
+    let c = fixture_codec();
+    for stream in ["F80000", "F20000", "F50000", "F70000"] {
+        assert!(
+            c.decode_reference(stream).is_err(),
+            "{stream} must not decode in reference mode"
+        );
+    }
+    // The production decoder accepts extension words but still refuses controls
+    // in a text-only stream.
+    assert!(c.decode_production_text("F20000").is_err());
+}
+
+fn brute_force_encode(codec: &Codec, text: &str) -> String {
+    // Independent implementation: scan the whole lexicon at every position.
+    // (code, pad, literal char count) per (position, phase).
+    type Step = Option<(String, usize, usize)>;
+    let chars: Vec<char> = text.chars().collect();
+    let n = chars.len();
+    let mut cost = vec![[0u64; 4]; n + 1];
+    let mut best: Vec<[Step; 4]> = vec![std::array::from_fn(|_| None); n + 1];
+    for i in (0..n).rev() {
+        let rest: String = chars[i..].iter().collect();
+        let mut opts: Vec<(String, String, bool)> = Vec::new();
+        for e in &codec.lexicon.entries {
+            if e.kind == pianosteno_model::TokenKind::Control {
+                continue;
+            }
+            if rest.starts_with(&e.literal) {
+                opts.push((
+                    e.code.clone(),
+                    e.literal.clone(),
+                    crate::lexicon::is_cadence_literal(&e.literal),
+                ));
+            }
+        }
+        opts.push((
+            format!("F1{:06X}", chars[i] as u32),
+            chars[i].to_string(),
+            crate::lexicon::CADENCE.contains(chars[i]),
+        ));
+        for p in 0..4usize {
+            let mut chosen: Option<(u64, String, String, usize, usize)> = None;
+            for (code, literal, cadence) in &opts {
+                let after = (p + code.len()) % 4;
+                let pad = if *cadence {
+                    close_padding(after as u8)
+                } else {
+                    0
+                };
+                let q = (after + pad) % 4;
+                let c = (code.len() + pad) as u64;
+                let lit_chars = literal.chars().count();
+                let total = c + cost[i + lit_chars][q];
+                let cand = (total, code.clone(), literal.clone(), pad, lit_chars);
+                chosen = Some(match chosen {
+                    None => cand,
+                    Some(cur) => {
+                        if (cand.0, &cand.1, &cand.2, cand.3, cand.4)
+                            < (cur.0, &cur.1, &cur.2, cur.3, cur.4)
+                        {
+                            cand
+                        } else {
+                            cur
+                        }
+                    }
+                });
+            }
+            let (total, code, _literal, pad, lit_chars) = chosen.unwrap();
+            cost[i][p] = total;
+            best[i][p] = Some((code, pad, lit_chars));
+        }
+    }
+    let mut out = String::new();
+    let mut i = 0;
+    let mut p = 0usize;
+    while i < n {
+        let (code, pad, lit_chars) = best[i][p].as_ref().unwrap();
+        out.push_str(code);
+        for _ in 0..*pad {
+            out.push('0');
+        }
+        p = (p + code.len() + pad) % 4;
+        i += lit_chars;
+    }
+    let mut end = String::from("F0");
+    for _ in 0..close_padding(((p + 2) % 4) as u8) {
+        end.push('0');
+    }
+    out.push_str(&end);
+    out
+}
+
+#[test]
+fn trie_encoder_matches_brute_force() {
+    let c = fixture_codec();
+    let alphabet: Vec<char> = "абвгдежзиклмнопрстуфхцчшщыьэюяёЁ .,!?—«»()0123ABCxyz😀\u{301}"
+        .chars()
+        .collect();
+    let mut rng = 0x9E3779B97F4A7C15u64;
+    let mut next = |bound: usize| {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        (rng % bound as u64) as usize
+    };
+    for case in 0..10_000 {
+        let len = 1 + next(12);
+        let text: String = (0..len).map(|_| alphabet[next(alphabet.len())]).collect();
+        let got = c.encode(&text).unwrap();
+        let want = brute_force_encode(&c, &text);
+        assert_eq!(got, want, "case {case} text {text:?}");
+        assert_eq!(c.decode_production_text(&got).unwrap(), text, "case {case}");
+    }
+}
+
+#[test]
+fn heldout_chapters_roundtrip_through_production_decode() {
+    let c = fixture_codec();
+    for chapter in ["dostoevsky_ch4.txt", "dostoevsky_ch5.txt"] {
+        let path = format!("{}/../../data/texts/{chapter}", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(&path).unwrap();
+        let (body, end) = c.encode_parts(&text).unwrap();
+        let digits = format!("{body}{end}");
+        assert_eq!(
+            digits.chars().count(),
+            body.chars().count() + end.chars().count()
+        );
+        assert_eq!(
+            c.decode_production_text(&digits).unwrap(),
+            text,
+            "{chapter} must round-trip exactly"
+        );
+    }
 }

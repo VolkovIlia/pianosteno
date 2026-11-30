@@ -45,7 +45,7 @@ fn encoder_and_decoder_match_oracle_on_all_golden_texts() {
         let text = case["text"].as_str().unwrap();
         let digits = case["digits"].as_str().unwrap();
         assert_eq!(c.encode(text).unwrap(), digits, "encode {text:?}");
-        assert_eq!(c.decode(digits).unwrap(), text, "decode {text:?}");
+        assert_eq!(c.decode_reference(digits).unwrap(), text, "decode {text:?}");
     }
 }
 

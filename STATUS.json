@@ -11,9 +11,9 @@
     "source_verification": "PASS"
   },
   "git": {
-    "commit": "a452d372fd02b8486ef7913fbf585261f6f9ca13",
-    "commit_date": "2026-11-30T03:18:21+03:00",
-    "describe": "a452d37-dirty"
+    "commit": "cdc0c6df27e92a3c53ad6375b3d60a36a52f7262",
+    "commit_date": "2026-11-30T03:18:52+03:00",
+    "describe": "cdc0c6d-dirty"
   },
   "not_run": {
     "disjoint_genre_author_split": "requires the licensed repertoire in issue #10",

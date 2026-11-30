@@ -2,14 +2,32 @@
   "seconds": 7200,
   "analysisSeconds": 7200,
   "operationSeconds": 1200,
-  "tests": ["cargo", "test", "-p", "pianosteno-desktop", "--lib"],
-  "testsScope": ["crates/desktop/src/"],
+  "tests": [
+    "cargo",
+    "test",
+    "-p",
+    "pianosteno-desktop",
+    "--lib"
+  ],
+  "testsScope": [
+    "crates/desktop/src"
+  ],
   "checks": [
     {
       "name": "UI focus and expected-note invariants",
       "type": "invariant",
-      "scope": ["crates/desktop/src/ui/", "crates/desktop/src/input.rs", "crates/desktop/src/app.rs"],
-      "argv": ["cargo", "test", "-p", "pianosteno-desktop", "--lib"],
+      "scope": [
+        "crates/desktop/src/ui",
+        "crates/desktop/src/input.rs",
+        "crates/desktop/src/app.rs"
+      ],
+      "argv": [
+        "cargo",
+        "test",
+        "-p",
+        "pianosteno-desktop",
+        "--lib"
+      ],
       "invariants": [
         "input::tests::non_playing_pages_and_dialogs_block_piano_input",
         "input::tests::every_physical_piano_key_maps_independently_of_layout",

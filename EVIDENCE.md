@@ -260,6 +260,37 @@ input only after the service acknowledges. The new test drives a held QWERTY
 note through the real worker and asserts the NoteOff record exists before the
 local document is frozen.
 
+### Final full-suite and IME clock rebase
+
+The full workspace suite exposed a real service defect: the socket test computed
+plan timestamps from a fixed 2 s while the engine ticked the service's
+`SystemClock`; under load the cell was finalized before its events and the
+gesture was rejected. Adapter keys now rebase their timestamps on the first key
+of an armed gesture: `(adapter_origin, service_origin)` preserves the adapter's
+spacing while the engine sees service-clock time. The test file is unchanged.
+
+Task `e9bf067a-4bdc-45ff-a6fd-b8b71c7bde2a` verified only
+`crates/ime_service/src/handlers.rs` and `state.rs`; functional, invariant,
+performance and oracle checks PASS. Receipt:
+`~/.local/state/deadlion/e9bf067a-4bdc-45ff-a6fd-b8b71c7bde2a/gate-349dd5c4-05ef-4741-881a-96f9b0593041.json`.
+
+Final commands on the committed tree:
+
+| Command | Result |
+|---|---|
+| `cargo fmt --all -- --check` | exit 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | exit 0 |
+| `cargo test --workspace` | exit 0 |
+| `cargo test --release -p pianosteno-stenocode --test exhaustive -- --ignored` | 2 passed |
+| `./scripts/verify.sh` | `all checks passed` |
+| `practice_observation`, `audio`, `ime-proto`, `ime-service socket`, `ui_flow`, `ui_render` | all exit 0 |
+| `python3 reference/verify_artifacts.py` | exit 0 |
+| `SKIP_TAG_CHECK=1 scripts/package.sh` | tarball `ab257120…a6356`, Fcitx addon BUILT |
+| `scripts/verify-package.sh` from `/tmp` | 9 PASS lines |
+
+Logs: `reports/uiux/u0/{fmt-final,clippy-final,workspace-tests-final,exhaustive-final,verify-final,package-final,verify-package-final}.log`
+and `reports/uiux/u0/ui_tests.log`.
+
 ## 8. Performance contract: catalog search
 
 `.performance/catalog-search/contract.json` is structurally validated by

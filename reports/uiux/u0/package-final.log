@@ -1,4 +1,5 @@
+   Compiling pianosteno-ime-service v0.2.0 (/home/volk/vibeprojects/piano/crates/ime_service)
    Compiling pianosteno-desktop v0.2.0 (/home/volk/vibeprojects/piano/crates/desktop)
-    Finished `release` profile [optimized] target(s) in 1m 01s
+    Finished `release` profile [optimized] target(s) in 1m 22s
 wrote dist/pianosteno-0.2.0-linux-x86_64.tar.gz (fcitx addon: BUILT)
-000624ee3c7977a7642fbd8e4237417e46b5e38822f1bcf1792e79d7da22be22  pianosteno-0.2.0-linux-x86_64.tar.gz
+ab257120ffcdb3981276479e4d78ac5bd596c5a19fdc69712e105d90028a6356  pianosteno-0.2.0-linux-x86_64.tar.gz

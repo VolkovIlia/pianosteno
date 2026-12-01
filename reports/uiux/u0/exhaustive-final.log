@@ -1,0 +1,10 @@
+   Compiling pianosteno-stenocode v0.2.0 (/home/volk/vibeprojects/piano/crates/stenocode)
+    Finished `release` profile [optimized] target(s) in 19.45s
+     Running tests/exhaustive.rs (target/release/deps/exhaustive-e636d8ed75684dfc)
+
+running 2 tests
+test ten_thousand_adversarial_strings_roundtrip ... ok
+test every_unicode_scalar_roundtrips_through_f1 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+

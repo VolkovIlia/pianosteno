@@ -100,7 +100,7 @@ pub(crate) fn handle_adapter_message(
     if session {
         handle_session_message(msg, &mut st, tx, host, clock);
     } else {
-        handle_input_message(msg, &mut st, tx, host);
+        handle_input_message(msg, &mut st, tx, host, clock);
     }
 }
 
@@ -148,6 +148,7 @@ pub(crate) fn handle_input_message(
     st: &mut RuntimeState,
     tx: &SyncSender<Message>,
     host: &Arc<Mutex<HostHandle>>,
+    clock: &Arc<dyn Clock>,
 ) {
     match msg {
         Message::Key {
@@ -157,7 +158,17 @@ pub(crate) fn handle_input_message(
             pressed,
             repeat,
             t_us,
-        } => handle_key(st, host, nonce, focus_epoch, key, pressed, repeat, t_us),
+        } => handle_key(
+            st,
+            host,
+            clock,
+            nonce,
+            focus_epoch,
+            key,
+            pressed,
+            repeat,
+            t_us,
+        ),
         Message::Ack {
             nonce,
             focus_epoch,
@@ -302,6 +313,7 @@ pub(crate) fn handle_set_source(
 pub(crate) fn handle_key(
     st: &mut RuntimeState,
     host: &Arc<Mutex<HostHandle>>,
+    clock: &Arc<dyn Clock>,
     nonce: u64,
     focus_epoch: u64,
     key: String,
@@ -330,10 +342,13 @@ pub(crate) fn handle_key(
     } else {
         st.qwerty.key_up(qk)
     };
-    if let Some((_, message)) = st.qwerty.to_midi(&event, Micros(t_us)) {
+    let (base_adapter, base_service) =
+        *st.key_clock.get_or_insert_with(|| (t_us, clock.now_us().0));
+    let service_us = base_service + t_us.saturating_sub(base_adapter);
+    if let Some((_, message)) = st.qwerty.to_midi(&event, Micros(service_us)) {
         st.seq += 1;
         let ev = TransportEvent {
-            t_us: Micros(t_us),
+            t_us: Micros(service_us),
             seq: Sequence(st.seq),
             source: SourceIdRef(SOURCE_QWERTY),
             message,

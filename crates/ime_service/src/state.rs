@@ -82,6 +82,10 @@ pub(crate) struct RuntimeState {
     pub(crate) phase: u8,
     pub(crate) seq: u64,
     pub(crate) qwerty: pianosteno_midi_io::QwertySource,
+    /// Adapter clock origin and matching service-clock instant for the first
+    /// key of an armed gesture. Adapter and service monotonic clocks have
+    /// different origins; spacing is preserved, absolute values are not.
+    pub(crate) key_clock: Option<(u64, u64)>,
 }
 
 impl RuntimeState {
@@ -106,6 +110,7 @@ impl RuntimeState {
             phase: 0,
             seq: 0,
             qwerty: pianosteno_midi_io::QwertySource::new(),
+            key_clock: None,
         }
     }
 
@@ -141,6 +146,7 @@ impl RuntimeState {
         self.queued.clear();
         self.pending_ack = None;
         self.pending_outline.clear();
+        self.key_clock = None;
         if !message.is_empty() {
             self.delivery_message = message.to_string();
         }

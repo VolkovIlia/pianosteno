@@ -57,7 +57,7 @@
         "reports/uiux/u0/ui_tests.log",
         "reports/uiux/u0/verify-final.log"
       ],
-      "notes": "Focus loss releases held keys and commits nothing; undo leaves phase unchanged; rejected gesture requires explicit retry; engine recovery/fail-closed suites pass."
+      "notes": "Focus loss releases held keys and commits nothing; undo leaves phase unchanged; rejected gesture requires explicit retry; engine recovery/fail-closed suites pass. Arm transition releases held notes before closing the local sink (crates/desktop/tests/u2_arm_order.rs); adapter key clocks are rebased onto the service clock (crates/ime_service/src/handlers.rs)."
     },
     {
       "id": "N5_adaptive",
@@ -113,7 +113,7 @@
         "reports/uiux/u0/package-final.log",
         "reports/uiux/u0/verify-package-final.log"
       ],
-      "notes": "Tarball SHA-256 000624ee...be22; checksums, CLI, desktop, IME service, fixtures, docs, systemd unit, install script and honest manifest verified outside the repo. Fcitx addon BUILT. Package rebuilt after the final size refactor."
+      "notes": "Tarball SHA-256 ab257120...a6356; checksums, CLI, desktop, IME service, fixtures, docs, systemd unit, install script and honest manifest verified outside the repo. Fcitx addon BUILT. Package rebuilt after the final size refactor."
     },
     {
       "id": "I6_fcitx_build",

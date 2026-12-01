@@ -148,3 +148,38 @@ The operation took ~70 s wall time. It preserved the existing budget and oracle;
 no policy, contract, task identity or receipt was edited. The earlier
 `analysis timeout` came from the default 120 s process budget plus the tool
 slice, not from a failing benchmark.
+
+## `tar` exit 2: rejected assumption
+
+The `PERFORMANCE_REGRESSION` message blamed the repository, but the failing
+command was the verifier's reconstruction of the original baseline:
+
+```
+git archive --format=tar -o <tmp>.tar afbbca2
+tar -xf <tmp>.tar -C <tmpdir>      # exit 2
+```
+
+Reproduced stderr: `Cannot write: Disk quota exceeded` on every file. `/tmp`
+was a 7.8 GiB tmpfs at 6.2 GiB used. Three aborted verifier runs had left
+`/tmp/tmp*` copies of this 50 MB checkout behind (`measureOriginalBaseline`
+cleans its temp directory in `finally`, but SIGKILL from the old tool-slice
+path skipped it).
+
+After removing only those three stale checkout copies plus this investigation's
+own archive, the exact command on commit `afbbca2` exits 0. The same task was
+re-verified:
+
+| Check | Result |
+|---|---|
+| `approved contracts` | PASS (tar failure gone) |
+| `approved workload oracle .performance/catalog-search/contract.json` | PASS |
+| `functional verification` | NOT VERIFIED: `MANIFEST.sha256`, `reports/uiux/acceptance.json` are generated docs outside the pinned `testsScope` |
+
+Rejected assumption: the contract/workload was not complex or regressing; the
+host temp quota was exhausted. The docs-scope gap is separate and is resolved by
+the fresh Standard task `014571d4-bf2c-4b93-b924-ba872eb28cc4` whose baseline
+includes those committed files (`PASS`, paths `[]`).
+
+Receipts:
+`gate-23618484-85f8-4994-8639-534b307f5abc.json` (tar cleared),
+`gate-7e80a7de-34b4-4c4c-bc49-d3ebaa8e2faf.json` (fresh-task PASS).

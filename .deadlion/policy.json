@@ -6,10 +6,13 @@
     "cargo",
     "test",
     "-p",
-    "pianosteno-desktop"
+    "pianosteno-desktop",
+    "-p",
+    "pianosteno-ime-service"
   ],
   "testsScope": [
-    "crates/desktop"
+    "crates/desktop",
+    "crates/ime_service"
   ],
   "checks": [
     {
@@ -29,6 +32,25 @@
         "input::tests::non_playing_pages_and_dialogs_block_piano_input",
         "input::tests::every_physical_piano_key_maps_independently_of_layout",
         "ui::keyboard::tests::expected_notes_use_hand_colors_not_the_score"
+      ]
+    },
+    {
+      "name": "IME commit and epoch invariants",
+      "type": "invariant",
+      "scope": [
+        "crates/ime_service"
+      ],
+      "argv": [
+        "cargo",
+        "test",
+        "-p",
+        "pianosteno-ime-service",
+        "--test",
+        "socket"
+      ],
+      "invariants": [
+        "commit_is_ordered_acknowledged_and_deduplicated",
+        "secure_context_and_stale_epoch_are_rejected"
       ]
     }
   ]

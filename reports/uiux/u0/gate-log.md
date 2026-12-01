@@ -106,3 +106,25 @@ contract; the current tree was verified directly:
 N1 is now fully proven: `reports/uiux/learn-1920x1080.png` is a native
 true-fullscreen grim capture at 1920x1080 (monitor temporarily set to scale 1
 and restored to 1.25). The earlier PARTIAL note is obsolete.
+
+## Long-check and docs-scope note
+
+Task `ea06af00-c5f7-4102-8f2e-b62838a5e72c` hit the tool time slice during
+analysis. The full-budget verifier was run outside that slice; the timeout
+cleared, but one real gap remained: the task baseline predated the N1 commit, so
+`MANIFEST.sha256` and `acceptance.json` were changed paths outside the pinned
+`testsScope` ("Establish scoped functional evidence for …").
+
+Those files are generated documentation, already committed in HEAD. The
+approved resolution is a fresh Standard task whose baseline contains them; no
+oracle, policy, budget, or receipt was edited. Task
+`014571d4-bf2c-4b93-b924-ba872eb28cc4` (Standard) verified with paths `[]`:
+
+| Check | Status |
+|---|---|
+| `functional tests` | PASS |
+| `plan: UI focus and expected-note invariants` | PASS |
+| `plan: IME commit and epoch invariants` | PASS |
+
+Receipt:
+`~/.local/state/deadlion/014571d4-bf2c-4b93-b924-ba872eb28cc4/gate-7e80a7de-34b4-4c4c-bc49-d3ebaa8e2faf.json`.

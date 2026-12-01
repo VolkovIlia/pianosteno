@@ -159,7 +159,7 @@ the last edit. Nothing here is copied from the HTML prototype.
 | Fcitx 5 addon compiles | `scripts/build-fcitx5-addon.sh` → `libpianosteno.so`, `nm -D` shows `fcitx_addon_factory_instance_pianosteno`; `.deps/ime-build-attempt.log` |
 | Package works outside the repo | `SKIP_TAG_CHECK=1 scripts/package.sh` → `dist/pianosteno-0.2.0-linux-x86_64.tar.gz` (SHA-256 `311d2111…8166e`, Fcitx addon BUILT); `verify-package.sh` from `/tmp` — 9 PASS lines |
 | Deterministic gates stay green | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, exhaustive Unicode, `./scripts/verify.sh` → all exit 0 after the last edit |
-| Native screenshots | `reports/uiux/*.png` (grim; exact 1000x700 and 1280x800 logical at scale 1.25). Actual compositor geometry, not the requested sizes: Hyprland 0.56 tiled the window beside an existing client and its Lua dispatcher rejected legacy float/resize commands. Exact-size rendering is covered by `ui_render`; the HTML screenshots were not reused. |
+| Native screenshots | `reports/uiux/*.png` (grim; 1000x700 and 1280x800 logical at scale 1.25, plus true-fullscreen Learn at 1920x1080 after temporarily setting the panel to scale 1). Hyprland 0.56 uses Lua dispatchers (`hl.dsp.window.float/resize/move/fullscreen`), not the legacy `hyprctl dispatch setfloating` syntax. Exact-size rendering is also covered by `ui_render`; the HTML screenshots were not reused. |
 
 Not run (unchanged, not upgraded by simulator evidence): FP-10 USB
 note/velocity/sustain/unplug, VMPK→ALSA transcript, hardware callback p99,

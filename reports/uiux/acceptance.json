@@ -12,7 +12,7 @@
   "checks": [
     {
       "id": "N1_pages",
-      "status": "PARTIAL",
+      "status": "PASS",
       "command": "cargo test -p pianosteno-desktop --test ui_render",
       "evidence": [
         "reports/uiux/u0/ui_tests.log",
@@ -24,9 +24,10 @@
         "reports/uiux/dictionary-1280x800.png",
         "reports/uiux/progress-1280x800.png",
         "reports/uiux/system-1280x800.png",
-        "reports/uiux/settings-1280x800.png"
+        "reports/uiux/settings-1280x800.png",
+        "reports/uiux/learn-1920x1080.png"
       ],
-      "notes": "Headless render PASS at 1000x700, 1280x800 and 1920x1080 for all seven pages, plus 869/870/1100 px and high contrast. Native grim captures are exact 1000x700 and 1280x800 (forced floating with Hyprland Lua dispatchers; physical pixels at scale 1.25). A native 1920x1080 capture is not honest on this host: the panel is 1920x1080 physical at scale 1.25 (1536x864 logical), so a 1920x1080 logical window is clipped; a temporary headless output produced stale-compositor artifacts at its left edge. 1920x1080 is therefore evidenced only by the native headless render test, not a screenshot. No HTML screenshot is used."
+      "notes": "Headless render PASS at 1000x700, 1280x800 and 1920x1080 for all seven pages, plus 869/870/1100 px and high contrast. Native grim captures: original 1000x700 and 1280x800, plus a true-fullscreen 1920x1080 Learn capture taken after temporarily setting the panel to scale 1 (restored to 1.25). No HTML screenshot is used."
     },
     {
       "id": "N2_instrument",

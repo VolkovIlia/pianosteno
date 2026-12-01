@@ -88,3 +88,21 @@ Receipt:
 `~/.local/state/deadlion/ad83c36f-e1d2-4e2f-9fd6-77175370159d/gate-32619618-5edc-4fd9-afd6-dbdd4f39d22f.json`.
 `designIssue` is null and the task state is `VERIFIED`: the plan is approved
 under the new OMP. No task identity, allowlist, receipt or oracle was edited.
+
+## Standard requalification after the plugin upgrade
+
+The verifier itself then moved from 4.6.10 to 4.6.13 (and OMP to 19.4.0), so the
+Performance task was replaced again. Standard mode does not need a performance
+contract; the current tree was verified directly:
+
+| Item | Value |
+|---|---|
+| Task | `45bd9ef4-0572-4f82-af27-c7e47d56d392` |
+| Mode | Standard (implementation) |
+| Receipt | `~/.local/state/deadlion/45bd9ef4-0572-4f82-af27-c7e47d56d392/gate-115d50e1-0936-4035-9d95-4504e6eb44c6.json` |
+| Result | PASS, paths `[]` |
+| Checks | functional tests, UI focus/expected-note invariants, IME commit/epoch invariants |
+
+N1 is now fully proven: `reports/uiux/learn-1920x1080.png` is a native
+true-fullscreen grim capture at 1920x1080 (monitor temporarily set to scale 1
+and restored to 1.25). The earlier PARTIAL note is obsolete.

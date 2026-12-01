@@ -57,3 +57,34 @@ omp -p --cwd "$PWD" "Call deadlion_verify once with action=verify."
 
 `.deadlion/policy.json` raises the operation budget to 1200 s; it does not alter
 the contract, workload, oracle, or acceptance thresholds.
+
+## OMP 19.4.0 requalification
+
+The old plan task (`cb232761-7863-4b77-9531-dcc24edd2dd5`) pins its tool
+inventory, including the OMP version. The runtime moved from `omp/19.3.0` to
+`omp/19.4.0`, so `verifyToolInputs` refused to reuse the old task:
+
+```
+Pinned verification inputs changed: OMP version; analyzers or tools: omp.
+Core or OMP changes require explicit requalification; the original baseline
+and receipts remain intact.
+```
+
+Deadlion has no in-place requalification for core/OMP changes and editing the
+task or its oracle is forbidden. The approved path is a **new task with a fresh
+baseline**; the old receipts stay intact. Task
+`ad83c36f-e1d2-4e2f-9fd6-77175370159d` at HEAD `059f9a6` measured the baseline
+and then returned `PASS`:
+
+| Check | Status |
+|---|---|
+| `functional tests` | PASS |
+| `plan: UI focus and expected-note invariants` | PASS |
+| `plan: IME commit and epoch invariants` | PASS |
+| `performance contract` | PASS |
+| `approved workload oracle` | PASS |
+
+Receipt:
+`~/.local/state/deadlion/ad83c36f-e1d2-4e2f-9fd6-77175370159d/gate-32619618-5edc-4fd9-afd6-dbdd4f39d22f.json`.
+`designIssue` is null and the task state is `VERIFIED`: the plan is approved
+under the new OMP. No task identity, allowlist, receipt or oracle was edited.

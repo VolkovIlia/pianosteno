@@ -128,3 +128,23 @@ oracle, policy, budget, or receipt was edited. Task
 
 Receipt:
 `~/.local/state/deadlion/014571d4-bf2c-4b93-b924-ba872eb28cc4/gate-7e80a7de-34b4-4c4c-bc49-d3ebaa8e2faf.json`.
+
+## Long operation result
+
+The long check was run through the approved detached-operation route
+(`startOperation` → poll → `collectOperation`) on the requalified Performance
+task, not through the 60 s tool slice:
+
+| Item | Value |
+|---|---|
+| Task | `ad83c36f-e1d2-4e2f-9fd6-77175370159d` |
+| Operation | `50d3a6ad-d221-47f2-b9e9-effd43c0b388` |
+| Command | `dl-perf-gate <approved>/…/contract.json --isolated --candidate-dir "$PWD"` |
+| Result | `VERIFIED` |
+| Median ratio | **0.9605**, 95% CI **[0.9375, 1.0012]**, 16 runs, tolerance 0.15 |
+| Receipt | `~/.local/state/deadlion/ad83c36f-e1d2-4e2f-9fd6-77175370159d/operation-50d3a6ad-d221-47f2-b9e9-effd43c0b388.json` |
+
+The operation took ~70 s wall time. It preserved the existing budget and oracle;
+no policy, contract, task identity or receipt was edited. The earlier
+`analysis timeout` came from the default 120 s process budget plus the tool
+slice, not from a failing benchmark.
